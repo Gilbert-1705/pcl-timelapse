@@ -5,6 +5,21 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.0 - 2026-12-02
+
+### Added
+
+- Setting `mode`: `timelapse` (the default, as before), `photo` or `both`.
+  `photo` keeps one photo of the finished print instead of a video, `both`
+  keeps both. The photo is the frame picked for the last layer, with the head
+  out of the way, at the camera's resolution, stored as `foto.jpg`. Only
+  finished prints get a photo. Suggested in issue #6.
+- Setting `end_window` (default `0s`, off): for the diagnosis, the camera keeps
+  filming this long after a print ends and one frame every 2 seconds is stored
+  under `diagnose/ende/`, to see where the head goes after a print.
+- The tab shows photo runs with their photo and a download link, and says
+  when the camera films after a print.
+
 ## 0.3.0 - 2026-11-26
 
 ### Changed

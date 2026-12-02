@@ -18,6 +18,8 @@ export interface RecorderStatus {
   frames_in_layer?: number;
   last_frame_at?: string;
   rendering?: number;
+  /** The print is over and the camera keeps filming for end_window. */
+  after_end?: boolean;
   last_video?: string;
   last_error?: string;
   /** First line of `ffmpeg -version`. */
@@ -38,6 +40,10 @@ export interface Run {
   started?: string;
   /** Layers with diagnosis frames. */
   diagnosed?: number;
+  /** Whether the run has a video; runs from before 0.4.0 always do. */
+  video: boolean;
+  /** Whether the run has a photo of the finished print (foto.jpg). */
+  photo: boolean;
 }
 
 // The app loads this bundle from /api/v1/modules/<namespace>/ui/ui/index.js and
@@ -113,6 +119,8 @@ export const listRuns = async (
       name: entry.name,
       modified: entry.modified,
       size: 0,
+      video: true,
+      photo: false,
     }));
 
   await Promise.all(
@@ -129,13 +137,20 @@ export const listRuns = async (
           gestartet?: string;
           video_bytes?: number;
           diagnose?: number;
+          video?: boolean;
+          foto?: boolean;
+          foto_bytes?: number;
         };
         if (info.ergebnis !== undefined) run.outcome = info.ergebnis;
         if (info.schichten !== undefined) run.layers = info.schichten;
         if (info.gestartet !== undefined) run.started = info.gestartet;
         if (info.diagnose) run.diagnosed = info.diagnose;
+        if (info.video === false) run.video = false;
+        if (info.foto === true) run.photo = true;
         // A folder's size in the listing is not the video's.
-        run.size = info.video_bytes ?? (await videoSize(host, storage, run.path, signal));
+        run.size = run.video
+          ? (info.video_bytes ?? (await videoSize(host, storage, run.path, signal)))
+          : (info.foto_bytes ?? 0);
       } catch {
         // Without info.json the entry still stays in the list.
       }

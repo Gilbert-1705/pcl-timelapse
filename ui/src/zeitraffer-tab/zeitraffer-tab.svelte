@@ -116,6 +116,8 @@
         <h2 class="text-sm font-semibold">{t('tab.recording.heading')}</h2>
         {#if status.recording}
           <Badge variant="stateActive">{t('tab.recording.running')}</Badge>
+        {:else if status.after_end}
+          <Badge variant="info">{t('tab.recording.afterEnd')}</Badge>
         {:else if (status.rendering ?? 0) > 0}
           <Badge variant="info">{t('tab.recording.rendering')}</Badge>
         {:else}
@@ -184,7 +186,7 @@
                 {/if}
               </div>
 
-              {#if playing === run.path}
+              {#if run.video && playing === run.path}
                 <!-- svelte-ignore a11y_media_has_caption -->
                 <video
                   class="w-full max-w-xl rounded-md"
@@ -194,7 +196,7 @@
                   poster={contentUrl(status.storage, `${run.path}/vorschau.jpg`)}
                   src={contentUrl(status.storage, `${run.path}/zeitraffer.mp4`)}
                 ></video>
-              {:else}
+              {:else if run.video}
                 <button
                   type="button"
                   class="w-full max-w-xs cursor-pointer"
@@ -208,15 +210,39 @@
                     alt={t('runs.preview.alt', { title: described.title })}
                   />
                 </button>
+              {:else}
+                <a
+                  class="block w-full max-w-xs"
+                  href={contentUrl(status.storage, `${run.path}/foto.jpg`)}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={t('runs.photo.open')}
+                >
+                  <img
+                    class="w-full rounded-md"
+                    loading="lazy"
+                    src={contentUrl(status.storage, `${run.path}/vorschau.jpg`)}
+                    alt={t('runs.preview.alt', { title: described.title })}
+                  />
+                </a>
               {/if}
 
               <div class="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onclick={() => (playing = run.path)}>{t('runs.play')}</Button>
-                <a
-                  class="text-sm text-link underline-offset-4 hover:underline self-center"
-                  href={contentUrl(status.storage, `${run.path}/zeitraffer.mp4`)}
-                  download={`${run.name}.mp4`}>{t('runs.download')}</a
-                >
+                {#if run.video}
+                  <Button variant="secondary" size="sm" onclick={() => (playing = run.path)}>{t('runs.play')}</Button>
+                  <a
+                    class="text-sm text-link underline-offset-4 hover:underline self-center"
+                    href={contentUrl(status.storage, `${run.path}/zeitraffer.mp4`)}
+                    download={`${run.name}.mp4`}>{t('runs.download')}</a
+                  >
+                {/if}
+                {#if run.photo}
+                  <a
+                    class="text-sm text-link underline-offset-4 hover:underline self-center"
+                    href={contentUrl(status.storage, `${run.path}/foto.jpg`)}
+                    download={`${run.name}.jpg`}>{t('runs.photo.download')}</a
+                  >
+                {/if}
                 <ConfirmDialog
                   title={t('runs.delete.title')}
                   description={t('runs.delete.description', { title: described.title, when: described.when })}

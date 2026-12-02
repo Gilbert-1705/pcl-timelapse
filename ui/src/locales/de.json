@@ -38,5 +38,9 @@
   "section.recording": "Aufnahme läuft · Schicht {layer} · {kept, plural, one {# Bild} other {# Bilder}}",
   "section.rendering": "Video wird erstellt …",
   "section.ready": "Bereit, der nächste Druck wird aufgenommen.",
-  "section.noCamera": "Keine Kamera eingerichtet."
+  "section.noCamera": "Keine Kamera eingerichtet.",
+  "tab.recording.afterEnd": "filmt nach dem Druck",
+  "runs.photo.open": "Foto öffnen",
+  "runs.photo.download": "Foto herunterladen",
+  "section.afterEnd": "Druck beendet, die Kamera filmt noch kurz weiter …"
 }

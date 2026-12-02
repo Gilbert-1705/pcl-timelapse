@@ -35,11 +35,26 @@ type Settings struct {
 	Performance    string  `json:"performance"`
 	GcodePark      bool    `json:"gcode_park"`
 	ParkWindow     string  `json:"park_window"`
+	Mode           string  `json:"mode"`
+	EndWindow      string  `json:"end_window"`
 
 	settle     time.Duration
 	location   *time.Location
 	parkWindow time.Duration
+	endWindow  time.Duration
 }
+
+// What a print leaves behind: the timelapse video, one photo of the finished
+// print (the head-free frame of the last layer), or both.
+const (
+	modeTimelapse = "timelapse"
+	modePhoto     = "photo"
+	modeBoth      = "both"
+)
+
+// wantsVideo and wantsPhoto read the mode.
+func (s Settings) wantsVideo() bool { return s.Mode != modePhoto }
+func (s Settings) wantsPhoto() bool { return s.Mode == modePhoto || s.Mode == modeBoth }
 
 // The performance profiles. "low" is for small computers such as a Raspberry
 // Pi: it decodes only the camera's keyframes, keeps at most one frame a second
@@ -123,6 +138,24 @@ func (s *Settings) check() error {
 		}
 
 		s.parkWindow = window
+	}
+
+	switch s.Mode = strings.ToLower(strings.TrimSpace(s.Mode)); s.Mode {
+	case "":
+		s.Mode = modeTimelapse
+	case modeTimelapse, modePhoto, modeBoth:
+	default:
+		return fmt.Errorf("%w: mode is %q and has to be timelapse, photo or both", errSettings, s.Mode)
+	}
+
+	s.endWindow = 0
+	if w := strings.TrimSpace(s.EndWindow); w != "" {
+		window, err := time.ParseDuration(w)
+		if err != nil || window < 0 || window > 10*time.Minute {
+			return fmt.Errorf("%w: end_window is %q and has to be a duration from 0s to 10m", errSettings, s.EndWindow)
+		}
+
+		s.endWindow = window
 	}
 
 	if strings.TrimSpace(s.Storage) == "" {

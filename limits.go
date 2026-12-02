@@ -17,15 +17,25 @@ const maxSide = 4096
 
 var errPictureTooLarge = errors.New("the camera picture is larger than 4096 × 4096 pixels")
 
-// decodeJPEG decodes a camera picture after checking its size in the header.
-func decodeJPEG(picture []byte) (image.Image, error) {
+// checkJPEG reads only the header of a camera picture: a JPEG, at most
+// maxSide on each side.
+func checkJPEG(picture []byte) error {
 	config, err := jpeg.DecodeConfig(bytes.NewReader(picture))
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	if config.Width > maxSide || config.Height > maxSide {
-		return nil, fmt.Errorf("%w: %d × %d", errPictureTooLarge, config.Width, config.Height)
+		return fmt.Errorf("%w: %d × %d", errPictureTooLarge, config.Width, config.Height)
+	}
+
+	return nil
+}
+
+// decodeJPEG decodes a camera picture after checking its size in the header.
+func decodeJPEG(picture []byte) (image.Image, error) {
+	if err := checkJPEG(picture); err != nil {
+		return nil, err
 	}
 
 	return jpeg.Decode(bytes.NewReader(picture))

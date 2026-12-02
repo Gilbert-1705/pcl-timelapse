@@ -61,8 +61,11 @@ type Status struct {
 	InLayer     int       `json:"frames_in_layer,omitempty"`
 	LastFrameAt time.Time `json:"last_frame_at,omitzero"`
 	Rendering   int       `json:"rendering,omitempty"`
-	LastVideo   string    `json:"last_video,omitempty"`
-	LastError   string    `json:"last_error,omitempty"`
+	// AfterEnd: the print is over and the camera keeps filming for
+	// end_window.
+	AfterEnd  bool   `json:"after_end,omitempty"`
+	LastVideo string `json:"last_video,omitempty"`
+	LastError string `json:"last_error,omitempty"`
 	// FFmpeg is the first line of `ffmpeg -version`, FFmpegProblem says in
 	// plain words why ffmpeg cannot run. Nothing is recorded without it.
 	FFmpeg        string `json:"ffmpeg,omitempty"`
@@ -90,6 +93,7 @@ type recorder struct {
 	leftovers map[string]leftover
 	lastCheck time.Time
 	idleSince time.Time
+	tail      *tail
 
 	mu      sync.Mutex
 	status  Status
@@ -386,9 +390,7 @@ func (r *recorder) boundDevice() (string, string) {
 func (r *recorder) onJob(ctx context.Context, job jobEvent) {
 	if job.settled {
 		if r.active != nil && r.active.meta.JobID == job.job.JobID {
-			r.finish(ctx, r.active, job.job.Outcome)
-			r.active = nil
-			r.stopFeedNow()
+			r.settle(ctx, job.job.Outcome)
 
 			return
 		}
@@ -419,6 +421,9 @@ func (r *recorder) onJob(ctx context.Context, job jobEvent) {
 	case id != job.deviceID:
 		return
 	}
+
+	// A new print ends what is still filmed after the last one.
+	r.endTail(ctx)
 
 	if r.active != nil {
 		if r.active.meta.JobID == job.job.JobID {
@@ -615,6 +620,14 @@ func (r *recorder) stopFeedNow() {
 }
 
 func (r *recorder) onFrame(f frame) {
+	if r.tail != nil {
+		if err := r.tail.add(f); err != nil {
+			r.fail("%v", err)
+		}
+
+		return
+	}
+
 	if r.active == nil {
 		return
 	}
@@ -646,6 +659,10 @@ func (r *recorder) onTick(ctx context.Context, now time.Time) {
 				st.Layer, st.Kept, st.InLayer = s.meta.Layers+1, s.meta.Picked, inLayer
 			})
 		}
+	}
+
+	if r.tail != nil && !now.Before(r.tail.until) {
+		r.endTail(ctx)
 	}
 
 	if r.active != nil && now.Sub(r.lastCheck) >= watchdogEvery {
@@ -698,10 +715,50 @@ func (r *recorder) watchdog(ctx context.Context, now time.Time) {
 
 	fmt.Fprintf(os.Stderr, "%s: the printer reports %s and no end of %q arrived; the recording ends\n",
 		name, state, r.active.meta.DisplayName)
-	r.finish(ctx, r.active, outcome)
-	r.active = nil
 	r.idleSince = time.Time{}
+	r.settle(ctx, outcome)
+}
+
+// settle ends the active print. With end_window set the camera keeps
+// running that long and its frames are kept for the diagnosis of what the
+// printer does after a print; the print is stored when the window is over.
+func (r *recorder) settle(ctx context.Context, outcome string) {
+	s := r.active
+	r.active = nil
+
+	if r.settings.endWindow <= 0 || r.stopFeed == nil {
+		r.finish(ctx, s, outcome)
+		r.stopFeedNow()
+
+		return
+	}
+
+	t, err := newTail(s, outcome, time.Now(), r.settings.endWindow)
+	if err != nil {
+		r.fail("the frames after the print are not kept: %v", err)
+		r.finish(ctx, s, outcome)
+		r.stopFeedNow()
+
+		return
+	}
+
+	r.tail = t
+	r.setStatus(func(st *Status) { st.Recording, st.InLayer, st.AfterEnd = false, 0, true })
+	fmt.Fprintf(os.Stderr, "%s: %q ended (%s); the camera keeps filming for %s\n",
+		name, s.meta.DisplayName, outcome, r.settings.endWindow)
+}
+
+// endTail stores the print whose after-end frames are being taken.
+func (r *recorder) endTail(ctx context.Context) {
+	t := r.tail
+	if t == nil {
+		return
+	}
+
+	r.tail = nil
 	r.stopFeedNow()
+	r.setStatus(func(st *Status) { st.AfterEnd = false })
+	r.finish(ctx, t.s, t.outcome)
 }
 
 // activeState reports whether a printer in this state may be in a print:
@@ -834,37 +891,59 @@ func (r *recorder) finish(ctx context.Context, s *session, outcome string) {
 	}()
 }
 
-// store renders the video and writes it, the cover and a description into
-// the storage. A print with fewer layers than min_layers is dropped.
+// store writes what the mode asks for into the storage: the video (with at
+// least min_layers layers), the photo of a finished print (the head-free
+// frame of its last layer), the cover and a description. Frames kept after
+// the print and the diagnosis go along.
 func (r *recorder) store(ctx context.Context, s *session, outcome string) (string, error) {
-	if s.meta.Picked < r.settings.MinLayers {
-		fmt.Fprintf(os.Stderr, "%s: %q has %d layers, fewer than min_layers %d, so no timelapse is kept\n",
-			name, s.meta.DisplayName, s.meta.Picked, r.settings.MinLayers)
+	video := r.settings.wantsVideo() && s.meta.Picked >= r.settings.MinLayers
+	photo := r.settings.wantsPhoto() && outcome == "finished" && s.meta.Picked > 0
+
+	if !video && !photo {
+		fmt.Fprintf(os.Stderr, "%s: nothing kept of %q (%s, %d layers, mode %s, min_layers %d)\n",
+			name, s.meta.DisplayName, outcome, s.meta.Picked, r.settings.Mode, r.settings.MinLayers)
 
 		return "", nil
 	}
 
 	s.fillName(ctx, r.conn)
 
-	video, err := s.render(ctx, r.settings)
-	if err != nil {
-		return "", err
-	}
-
 	folder := runFolder(r.settings, s.meta)
 	files := storageapi.NewClient(r.conn)
-
-	if err = writeFile(ctx, files, r.settings.Storage, folder+"/zeitraffer.mp4", video); err != nil {
-		return "", err
-	}
-
-	if err = writeFile(ctx, files, r.settings.Storage, folder+"/vorschau.jpg", s.pickedPath(s.meta.Picked)); err != nil {
-		return "", err
-	}
+	last := s.pickedPath(s.meta.Picked)
 
 	var videoBytes int64
-	if st, err := os.Stat(video); err == nil {
-		videoBytes = st.Size()
+
+	if video {
+		rendered, err := s.render(ctx, r.settings)
+		if err != nil {
+			return "", err
+		}
+
+		if err = writeFile(ctx, files, r.settings.Storage, folder+"/zeitraffer.mp4", rendered); err != nil {
+			return "", err
+		}
+
+		if st, err := os.Stat(rendered); err == nil {
+			videoBytes = st.Size()
+		}
+	}
+
+	if photo {
+		if err := writeFile(ctx, files, r.settings.Storage, folder+"/foto.jpg", last); err != nil {
+			return "", err
+		}
+	}
+
+	if err := writeFile(ctx, files, r.settings.Storage, folder+"/vorschau.jpg", last); err != nil {
+		return "", err
+	}
+
+	var photoBytes int64
+	if photo {
+		if st, err := os.Stat(last); err == nil {
+			photoBytes = st.Size()
+		}
 	}
 
 	info, _ := json.MarshalIndent(map[string]any{
@@ -875,35 +954,55 @@ func (r *recorder) store(ctx context.Context, s *session, outcome string) (strin
 		"gestartet":   s.meta.Started,
 		"beendet":     time.Now(),
 		"ergebnis":    outcome,
+		"modus":       r.settings.Mode,
 		"schichten":   s.meta.Layers,
 		"bilder":      s.meta.Picked,
+		"video":       video,
 		"video_fps":   r.settings.VideoFPS,
 		"video_bytes": videoBytes,
+		"foto":        photo,
+		"foto_bytes":  photoBytes,
 		"diagnose":    s.meta.Diagnosed,
 	}, "", "  ")
 
-	if err = writeBytes(ctx, files, r.settings.Storage, folder+"/info.json", info); err != nil {
+	if err := writeBytes(ctx, files, r.settings.Storage, folder+"/info.json", info); err != nil {
 		return "", err
 	}
 
-	if s.meta.Diagnosed > 0 {
-		if err = storeDiagnosis(ctx, files, r.settings.Storage, folder, s.dir); err != nil {
-			// The video is stored; a diagnosis that did not make it is not
-			// worth failing the run over.
+	if s.meta.Diagnosed > 0 || hasFiles(filepath.Join(s.dir, "diagnose")) {
+		if err := storeDiagnosis(ctx, files, r.settings.Storage, folder, s.dir); err != nil {
+			// What the mode asked for is stored; a diagnosis that did not
+			// make it is not worth failing the run over.
 			r.fail("the diagnosis of %q was not stored: %v", s.meta.DisplayName, err)
 		}
 	}
 
-	if r.settings.KeepFrames {
+	if video && r.settings.KeepFrames {
 		for n := 1; n <= s.meta.Picked; n++ {
 			target := fmt.Sprintf("%s/bilder/%06d.jpg", folder, n)
-			if err = writeFile(ctx, files, r.settings.Storage, target, s.pickedPath(n)); err != nil {
+			if err := writeFile(ctx, files, r.settings.Storage, target, s.pickedPath(n)); err != nil {
 				return "", err
 			}
 		}
 	}
 
 	return folder, nil
+}
+
+// hasFiles reports whether dir holds any file, in any subfolder.
+func hasFiles(dir string) bool {
+	found := false
+	_ = filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			found = true
+
+			return filepath.SkipAll
+		}
+
+		return nil
+	})
+
+	return found
 }
 
 func writeFile(ctx context.Context, files *storageapi.Client, storage, target, source string) error {

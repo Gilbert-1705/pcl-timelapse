@@ -38,5 +38,9 @@
   "section.recording": "Recording · layer {layer} · {kept, plural, one {# frame} other {# frames}}",
   "section.rendering": "Creating video …",
   "section.ready": "Ready, the next print is recorded.",
-  "section.noCamera": "No camera set up."
+  "section.noCamera": "No camera set up.",
+  "tab.recording.afterEnd": "filming after the print",
+  "runs.photo.open": "Open photo",
+  "runs.photo.download": "Download photo",
+  "section.afterEnd": "The print is over, the camera films a little longer …"
 }

@@ -36,6 +36,8 @@
   <p class="text-sm">
     {#if status.recording}
       {t('section.recording', { layer: status.layer ?? 0, kept: status.kept ?? 0 })}
+    {:else if status.after_end}
+      {t('section.afterEnd')}
     {:else if (status.rendering ?? 0) > 0}
       {t('section.rendering')}
     {:else}

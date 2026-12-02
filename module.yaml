@@ -8,14 +8,14 @@
 # Needs ffmpeg on the server (not part of Prusa Connect Local), see README.md.
 #
 # Install from a release folder (see README.md):
-#   prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.3.0 -from <release> -approve
+#   prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.0 -from <release> -approve
 
 name: timelapse
 title: Plug & Play Timelapse
 summary: Plug and play timelapses of every print, one frame per layer picked from the camera stream, with no G-code changes. Works with RTSP or snapshot cameras and needs ffmpeg on the server.
 codeowner: Gilbert-1705
 kind: sink
-version: 0.3.0
+version: 0.4.0
 license: MIT
 contract_major: 1
 openapi: openapi.json
@@ -141,6 +141,14 @@ options:
     type: duration
     default: 20s
     summary: How long after a layer starts the parked head is looked for (3 s to 2 min). Must be longer than the park move and the wait together.
+  - key: mode
+    type: string
+    default: timelapse
+    summary: "What a print leaves behind. timelapse: the video. photo: only one photo of the finished print, the frame of its last layer with the head out of the way, and no video. both: video and photo. A photo is kept only when the print finished."
+  - key: end_window
+    type: duration
+    default: 0s
+    summary: For the diagnosis. How long the camera keeps filming after a print ends (0s to 10m); one frame every 2 seconds is stored with the print under diagnose/ende/, to see where the head goes after a print. 0s turns it off.
   - key: ffmpeg
     type: string
     default: ffmpeg
