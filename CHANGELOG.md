@@ -5,6 +5,17 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.1 - 2026-12-04
+
+### Changed
+
+- A cleaner photo of the finished print. The camera sends H.264, and a single
+  decoded frame carries its block and noise artefacts. The photo is now the
+  per-pixel median of up to 8 frames of the last layer that look like the
+  picked, head-free frame, saved at JPEG quality 95. With fewer than 3 such
+  frames the picked frame is used as before. The log says which it was. The
+  photo is also the cover of the print's folder.
+
 ## 0.4.0 - 2026-12-02
 
 ### Added

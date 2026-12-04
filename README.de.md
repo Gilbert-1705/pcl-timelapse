@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.0 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.1 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:
@@ -111,7 +111,7 @@ Berechtigungen: `observe` (Druckerzustand und Ereignisse lesen), `write_storage`
 
 ## Foto des fertigen Drucks
 
-Mit `mode: photo` behält die Erweiterung pro fertigem Druck ein Foto statt eines Videos, zum Beispiel für ein Make auf Printables. Mit `mode: both` gibt es das Foto zusätzlich zum Video. Das Foto ist das Bild, das die Erweiterung ohnehin für die letzte Schicht wählt: das fertige Modell mit dem Druckkopf aus dem Weg, in der Auflösung der Kamera (mit `performance: low` 1280 Pixel breit), als `foto.jpg` im Ordner des Drucks. Abgebrochene oder fehlgeschlagene Drucke bekommen kein Foto. G-Code ist nicht nötig.
+Mit `mode: photo` behält die Erweiterung pro fertigem Druck ein Foto statt eines Videos, zum Beispiel für ein Make auf Printables. Mit `mode: both` gibt es das Foto zusätzlich zum Video. Das Foto ist das Bild, das die Erweiterung ohnehin für die letzte Schicht wählt: das fertige Modell mit dem Druckkopf aus dem Weg, in der Auflösung der Kamera (mit `performance: low` 1280 Pixel breit), als `foto.jpg` im Ordner des Drucks. Damit es sauberer wird als ein einzelnes Bild des Kamerastreams, ist das Foto der Median von bis zu 8 Bildern der letzten Schicht, die diesem Bild gleichen (ruhige Bilder mit unterschiedlichem Rauschen); gibt es weniger als 3 davon, ist es das Bild selbst. Abgebrochene oder fehlgeschlagene Drucke bekommen kein Foto. G-Code ist nicht nötig.
 
 Die Bildwahl läuft während des Drucks weiter, nur das Video wird nicht gebaut. `photo` spart also das Rendern am Ende.
 

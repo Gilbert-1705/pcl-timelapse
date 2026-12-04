@@ -457,6 +457,9 @@ func (r *recorder) onJob(ctx context.Context, job jobEvent) {
 
 	s, err := openSession(filepath.Join(r.dataDir, "sessions", m.JobID), m, r.settings.settle, r.settings.MaxPerLayer)
 	if s != nil {
+		s.photo = r.settings.wantsPhoto()
+	}
+	if s != nil {
 		s.setDiagnosis(r.settings.DiagnoseLayers, r.settings.DiagnoseEvery)
 		s.setPark(r.settings.GcodePark, r.settings.parkWindow)
 		s.fillName(ctx, r.conn)
@@ -810,6 +813,9 @@ func (r *recorder) recover(ctx context.Context) {
 		}
 
 		s, err := openSession(dir, m, r.settings.settle, r.settings.MaxPerLayer)
+		if s != nil {
+			s.photo = r.settings.wantsPhoto()
+		}
 		if err != nil {
 			continue
 		}
@@ -929,21 +935,40 @@ func (r *recorder) store(ctx context.Context, s *session, outcome string) (strin
 		}
 	}
 
+	var (
+		photoBytes int64
+		picture    []byte // the photo, also the cover when there is one
+	)
+
 	if photo {
-		if err := writeFile(ctx, files, r.settings.Storage, folder+"/foto.jpg", last); err != nil {
+		// A stack of the still frames of the last layer, or the picked frame.
+		var err error
+
+		picture, err = stackedPhoto(filepath.Join(s.dir, "stack"))
+		if err == nil {
+			fmt.Fprintf(os.Stderr, "%s: the photo is a stack of the still frames of the last layer\n", name)
+		} else {
+			fmt.Fprintf(os.Stderr, "%s: the photo is the picked frame (%v)\n", name, err)
+			picture, err = os.ReadFile(last)
+		}
+
+		if err != nil {
 			return "", err
 		}
-	}
 
-	if err := writeFile(ctx, files, r.settings.Storage, folder+"/vorschau.jpg", last); err != nil {
-		return "", err
-	}
-
-	var photoBytes int64
-	if photo {
-		if st, err := os.Stat(last); err == nil {
-			photoBytes = st.Size()
+		if err = writeBytes(ctx, files, r.settings.Storage, folder+"/foto.jpg", picture); err != nil {
+			return "", err
 		}
+
+		photoBytes = int64(len(picture))
+	}
+
+	if picture != nil {
+		if err := writeBytes(ctx, files, r.settings.Storage, folder+"/vorschau.jpg", picture); err != nil {
+			return "", err
+		}
+	} else if err := writeFile(ctx, files, r.settings.Storage, folder+"/vorschau.jpg", last); err != nil {
+		return "", err
 	}
 
 	info, _ := json.MarshalIndent(map[string]any{
