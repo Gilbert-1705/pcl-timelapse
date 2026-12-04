@@ -5,6 +5,13 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- The tab and the section are also in Polish and Czech
+  (`ui/src/locales/pl.json`, `ui/src/locales/cs.json`).
+
 ## 0.4.0 - 2026-12-02
 
 ### Added
