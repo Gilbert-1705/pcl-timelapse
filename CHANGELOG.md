@@ -7,6 +7,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## 0.4.2 - 2026-12-05
 
+### Added
+
+- The tab and the section are also in Polish and Czech
+  (`ui/src/locales/pl.json`, `ui/src/locales/cs.json`). Contributed in #8.
+
 ### Changed
 
 - Frames from a damaged camera stream are left out. Over a weak WLAN the

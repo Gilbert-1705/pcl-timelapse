@@ -3,7 +3,7 @@
 # One module with both halves: the Go process (main.go), which reads the
 # camera and builds the videos, and the browser bundle in ui/, which adds a
 # "Timelapse" tab to the printer page. Manifest texts are English; the tab
-# draws its texts from ui/src/locales (English, German).
+# draws its texts from ui/src/locales (English, German, Polish, Czech).
 #
 # Needs ffmpeg on the server (not part of Prusa Connect Local), see README.md.
 #
