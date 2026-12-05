@@ -59,6 +59,8 @@ type session struct {
 
 	park       bool          // the slicer parks the head after each layer change
 	parkWindow time.Duration // how long after the start of a layer the park is looked for
+
+	photo bool // the mode keeps a photo: the still frames of each layer are kept for it (stack.go)
 }
 
 func openSession(dir string, m meta, settle time.Duration, maxPerLayer int) (*session, error) {
@@ -181,6 +183,7 @@ func (s *session) closeLayer(boundary time.Time) (bool, error) {
 	s.layer = append([]buffered(nil), rest...)
 	s.stride, s.seen = 1, len(s.layer)
 	s.meta.Layers++
+	closing = s.dropDamaged(closing)
 
 	if len(closing) == 0 {
 		return false, s.save()
@@ -204,6 +207,12 @@ func (s *session) closeLayer(boundary time.Time) (bool, error) {
 	if s.diagnosing() {
 		if err := s.keepCandidates(closing, verdict, len(s.history)); err != nil {
 			fmt.Fprintf(os.Stderr, "%s: the candidates of layer %d were not kept: %v\n", name, s.meta.Layers, err)
+		}
+	}
+
+	if s.photo {
+		if err := s.keepStack(closing, best); err != nil {
+			fmt.Fprintf(os.Stderr, "%s: the frames for the photo of layer %d were not kept: %v\n", name, s.meta.Layers, err)
 		}
 	}
 
@@ -322,7 +331,7 @@ func scaledJPEG(picture []byte, width int) []byte {
 		return nil
 	}
 
-	img, err := jpeg.Decode(bytes.NewReader(picture))
+	img, err := decodeJPEG(picture)
 	if err != nil {
 		return nil
 	}

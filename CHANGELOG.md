@@ -5,6 +5,80 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.2 - 2026-12-05
+
+### Added
+
+- The tab and the section are also in Polish and Czech
+  (`ui/src/locales/pl.json`, `ui/src/locales/cs.json`). Contributed in #8.
+
+### Changed
+
+- Frames from a damaged camera stream are left out. Over a weak WLAN the
+  H.264 stream can arrive damaged; ffmpeg then fills the gaps and the pictures
+  show grey blocks and smears until the next keyframe. The extension notes when
+  ffmpeg logs a decoding error and does not pick frames from 1 s before to 4 s
+  after it, for the video and the photo, as long as the layer has clean frames.
+  The log says how many frames of a layer were left out.
+
+## 0.4.1 - 2026-12-04
+
+### Changed
+
+- A cleaner photo of the finished print. The camera sends H.264, and a single
+  decoded frame carries its block and noise artefacts. The photo is now the
+  per-pixel median of up to 8 frames of the last layer that look like the
+  picked, head-free frame, saved at JPEG quality 95. With fewer than 3 such
+  frames the picked frame is used as before. The log says which it was. The
+  photo is also the cover of the print's folder.
+
+## 0.4.0 - 2026-12-02
+
+### Added
+
+- Setting `mode`: `timelapse` (the default, as before), `photo` or `both`.
+  `photo` keeps one photo of the finished print instead of a video, `both`
+  keeps both. The photo is the frame picked for the last layer, with the head
+  out of the way, at the camera's resolution, stored as `foto.jpg`. Only
+  finished prints get a photo. Suggested in issue #6.
+- Setting `end_window` (default `0s`, off): for the diagnosis, the camera keeps
+  filming this long after a print ends and one frame every 2 seconds is stored
+  under `diagnose/ende/`, to see where the head goes after a print.
+- The tab shows photo runs with their photo and a download link, and says
+  when the camera films after a print.
+
+## 0.3.0 - 2026-11-26
+
+### Changed
+
+- New title "Plug & Play Timelapse", so it is easier to tell apart from other
+  timelapse extensions. The extension ID, the settings and the recorded videos
+  stay as they are; nothing has to be reinstalled.
+- The tab and the section on the printer page are called "Timelapse" and
+  follow the language of Prusa Connect: English and German are included,
+  other languages show English. Dates, numbers and sizes are written the way
+  the chosen language writes them.
+- The setting descriptions are English.
+- The tab and its picture only show the printer the extension records to
+  people who may view that printer (`observe`). Everyone else sees that there
+  is nothing to show for them, without the printer's name or print. The
+  extension asks the server (`core-access.check`); approve the new capability
+  when you update.
+
+### Security
+
+- ffmpeg reads the camera with `-protocol_whitelist rtsp,rtp,tcp,udp,tls`, so
+  an answer from the camera cannot make it open a file, an HTTP address or any
+  other protocol. ffmpeg still follows an RTSP redirect of the camera itself;
+  see `docs/security-notes.md`.
+- ffmpeg's messages in the server log no longer show the camera username or
+  password in any spelling. Before, a password with special characters such
+  as a space or `!` could appear URL-encoded when the camera was unreachable.
+- Camera pictures larger than 4096 × 4096 pixels are dropped before they are
+  decoded, so a faulty camera cannot push the extension over its memory limit.
+- A print is only recorded when its job id is a plain id, because the id names
+  a folder in the extension's data folder.
+
 ## 0.2.2 - 2026-11-22
 
 First release for the Prusa Plugin Marketplace.

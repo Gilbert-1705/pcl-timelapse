@@ -1,16 +1,16 @@
-# pcl-timelapse – timelapse for Prusa Connect Local
+# Plug & Play Timelapse for Prusa Connect Local
 
 *Deutsche Fassung: [README.de.md](README.de.md)*
 
-An extension for [Prusa Connect Local](https://github.com/prusa3d/prusa-connect), the self-hosted Prusa Connect server. It records every print as a timelapse with one frame per layer and needs **no extra G-code**.
+An extension for [Prusa Connect Local](https://github.com/prusa3d/prusa-connect), the self-hosted Prusa Connect server. It records every print as a timelapse with one frame per layer and needs **no extra G-code**: install it, enter the camera address, done. The repository is `pcl-timelapse`.
 
 - The layer comes from the Z height the printer reports while printing anyway.
 - The frame comes from the camera's live stream (RTSP) or from a snapshot URL (HTTP). For every layer the extension keeps the frame in which the print head is least in the way.
-- When the print ends, an H.264 MP4 is stored in Prusa Connect Local's storage. The printer page gets a "Zeitraffer" tab to watch, download and delete the videos.
+- When the print ends, an H.264 MP4 is stored in Prusa Connect Local's storage. The printer page gets a "Timelapse" tab to watch, download and delete the videos. Only people who may view that printer see its recording and picture.
 
-Status: early version (0.2.x), built and tested against Prusa Connect Local **v0.1.0-beta.1** with a Prusa CORE One and a Buddy3D camera. The user interface is German.
+Status: early version (0.4.x), built and tested against Prusa Connect Local **v0.1.0-beta.1** with a Prusa CORE One and a Buddy3D camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
 
-> **Needs ffmpeg on the server.** Prusa Connect Local and its official Docker image do not include ffmpeg. Without it nothing is recorded; the "Zeitraffer" tab then says so. See [ffmpeg on the server](#ffmpeg-on-the-server).
+> **Needs ffmpeg on the server.** Prusa Connect Local and its official Docker image do not include ffmpeg. Without it nothing is recorded; the "Timelapse" tab then says so. See [ffmpeg on the server](#ffmpeg-on-the-server).
 
 ## How it works
 
@@ -64,14 +64,14 @@ ffmpeg decodes the RTSP stream and builds the MP4. It has to be installed where 
 
 - **Elsewhere:** put an ffmpeg build for the server's platform somewhere the process can read, and set the setting `ffmpeg` to its full path.
 
-When the extension starts and before every print it runs `ffmpeg -version`. If that fails, the "Zeitraffer" tab shows a notice with the reason and the print is not recorded. The server log has the same line. Once ffmpeg is there, the next print is recorded without a restart.
+When the extension starts and before every print it runs `ffmpeg -version`. If that fails, the "Timelapse" tab shows a notice with the reason and the print is not recorded. The server log has the same line. Once ffmpeg is there, the next print is recorded without a restart.
 
 ## Installation
 
 Once the extension is published on the Prusa Plugin Marketplace, install it under **Settings → Extensions**. Until then, or to try a change, build a release (see below) and install it:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.2.2 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.2 -from release/timelapse -approve
 ```
 
 Or add the release folder to `core.modules_local` in `config.yaml`:
@@ -91,7 +91,7 @@ Permissions: `observe` (read printer state and events), `write_storage` (store t
 | Option | Default | Meaning |
 |---|---|---|
 | `camera_url` | empty | `rtsp://…` for the stream, `http://…` for a snapshot. Ports 554, 8554, 322, 80, 8080 or 443. Empty records nothing. Example: `rtsp://192.0.2.50/live` |
-| `camera_username`, `camera_password` | empty | Camera credentials, if needed. The password is masked in logs. |
+| `camera_username`, `camera_password` | empty | Camera credentials, if needed. Both are hidden in the log. Use an account that can only view the stream: other extensions on the same server can read them while a print is recorded (see security notes). |
 | `printer` | empty | Name or ID of the printer the camera films. Empty takes the only printer, or the first one that starts printing. |
 | `storage` / `folder` | `local` / `zeitraffer` | Where the timelapses are written. |
 | `capture_fps` | 2 | Frames per second taken from the stream to choose from per layer. |
@@ -105,7 +105,15 @@ Permissions: `observe` (read printer state and events), `write_storage` (store t
 | `diagnose_layers` / `diagnose_every` | 0 / 20 | Diagnosis of the frame choice, see below. |
 | `performance` | `normal` | `low` for small computers such as a Raspberry Pi, see below. |
 | `gcode_park` / `park_window` | off / `20s` | Use the frame from a G-code park, see below. |
+| `mode` | `timelapse` | `timelapse`: the video. `photo`: only a photo of the finished print, no video. `both`: video and photo. See below. |
+| `end_window` | `0s` | Diagnosis: keep filming this long after a print ends (up to `10m`), one frame every 2 seconds under `diagnose/ende/`. |
 | `ffmpeg` | `ffmpeg` | Path to ffmpeg. Not part of Prusa Connect Local, see [ffmpeg on the server](#ffmpeg-on-the-server). |
+
+## Photo of the finished print
+
+With `mode: photo` the extension keeps one photo per finished print instead of a video, for example to upload with a make on Printables. With `mode: both` it keeps the photo next to the video. The photo is the frame the extension picks for the last layer anyway: the finished object with the print head out of the way, at the camera's resolution (1280 pixels wide with `performance: low`), saved as `foto.jpg` in the print's folder. To get a cleaner picture than one frame of the camera stream, the photo is the per-pixel median of up to 8 frames of the last layer that look like that frame (still frames with different noise); with fewer than 3 such frames it is the frame itself. Frames that arrive around a decoding error of the camera stream (grey blocks, smears, typical for a weak WLAN) are not picked, for the video and the photo, as long as the layer has clean ones. A cancelled or failed print gets no photo. No G-code is needed.
+
+The frame choice still runs during the print, only the video is not built, so `photo` saves the rendering at the end.
 
 ## Small computers (Raspberry Pi)
 
