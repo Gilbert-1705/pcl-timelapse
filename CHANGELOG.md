@@ -5,6 +5,17 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.2 - 2026-12-05
+
+### Changed
+
+- Frames from a damaged camera stream are left out. Over a weak WLAN the
+  H.264 stream can arrive damaged; ffmpeg then fills the gaps and the pictures
+  show grey blocks and smears until the next keyframe. The extension notes when
+  ffmpeg logs a decoding error and does not pick frames from 1 s before to 4 s
+  after it, for the video and the photo, as long as the layer has clean frames.
+  The log says how many frames of a layer were left out.
+
 ## 0.4.1 - 2026-12-04
 
 ### Changed

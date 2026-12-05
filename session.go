@@ -183,6 +183,7 @@ func (s *session) closeLayer(boundary time.Time) (bool, error) {
 	s.layer = append([]buffered(nil), rest...)
 	s.stride, s.seen = 1, len(s.layer)
 	s.meta.Layers++
+	closing = s.dropDamaged(closing)
 
 	if len(closing) == 0 {
 		return false, s.save()

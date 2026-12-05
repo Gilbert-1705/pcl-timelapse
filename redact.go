@@ -81,6 +81,7 @@ type redactedLog struct {
 	prefix  string
 	secrets []string
 	held    strings.Builder
+	onLine  func(string) // sees every redacted line, e.g. to note decoding errors
 }
 
 func newRedactedLog(prefix, address string) *redactedLog {
@@ -124,7 +125,12 @@ func (l *redactedLog) emit(text string) {
 	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimRight(line, "\r")
 		if line != "" {
-			fmt.Fprintf(l.out, "%s: %s%s\n", name, l.prefix, redact(line, l.secrets))
+			line = redact(line, l.secrets)
+			fmt.Fprintf(l.out, "%s: %s%s\n", name, l.prefix, line)
+
+			if l.onLine != nil {
+				l.onLine(line)
+			}
 		}
 	}
 }

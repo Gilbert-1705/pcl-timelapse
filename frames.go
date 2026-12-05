@@ -128,6 +128,7 @@ func (s ffmpegSource) run(ctx context.Context, out chan<- frame) error {
 	// arguments are fixed. Why this is safe: docs/security-notes.md.
 	cmd := exec.CommandContext(ctx, s.ffmpeg, args...) // nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command, go.lang.security.audit.dangerous-exec-command
 	logged := newRedactedLog("ffmpeg: ", s.url)
+	logged.onLine = streamDamage.note
 	cmd.Stderr = logged
 	cmd.WaitDelay = 5 * time.Second
 

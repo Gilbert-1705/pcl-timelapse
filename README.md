@@ -71,7 +71,7 @@ When the extension starts and before every print it runs `ffmpeg -version`. If t
 Once the extension is published on the Prusa Plugin Marketplace, install it under **Settings → Extensions**. Until then, or to try a change, build a release (see below) and install it:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.1 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.2 -from release/timelapse -approve
 ```
 
 Or add the release folder to `core.modules_local` in `config.yaml`:
@@ -111,7 +111,7 @@ Permissions: `observe` (read printer state and events), `write_storage` (store t
 
 ## Photo of the finished print
 
-With `mode: photo` the extension keeps one photo per finished print instead of a video, for example to upload with a make on Printables. With `mode: both` it keeps the photo next to the video. The photo is the frame the extension picks for the last layer anyway: the finished object with the print head out of the way, at the camera's resolution (1280 pixels wide with `performance: low`), saved as `foto.jpg` in the print's folder. To get a cleaner picture than one frame of the camera stream, the photo is the per-pixel median of up to 8 frames of the last layer that look like that frame (still frames with different noise); with fewer than 3 such frames it is the frame itself. A cancelled or failed print gets no photo. No G-code is needed.
+With `mode: photo` the extension keeps one photo per finished print instead of a video, for example to upload with a make on Printables. With `mode: both` it keeps the photo next to the video. The photo is the frame the extension picks for the last layer anyway: the finished object with the print head out of the way, at the camera's resolution (1280 pixels wide with `performance: low`), saved as `foto.jpg` in the print's folder. To get a cleaner picture than one frame of the camera stream, the photo is the per-pixel median of up to 8 frames of the last layer that look like that frame (still frames with different noise); with fewer than 3 such frames it is the frame itself. Frames that arrive around a decoding error of the camera stream (grey blocks, smears, typical for a weak WLAN) are not picked, for the video and the photo, as long as the layer has clean ones. A cancelled or failed print gets no photo. No G-code is needed.
 
 The frame choice still runs during the print, only the video is not built, so `photo` saves the rendering at the end.
 
