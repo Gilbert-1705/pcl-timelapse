@@ -8,7 +8,7 @@ An extension for [Prusa Connect Local](https://github.com/prusa3d/prusa-connect)
 - The frame comes from the camera's live stream (RTSP) or from a snapshot URL (HTTP). For every layer the extension keeps the frame in which the print head is least in the way.
 - When the print ends, an H.264 MP4 is stored in Prusa Connect Local's storage. The printer page gets a "Timelapse" tab to watch, download and delete the videos. Only people who may view that printer see its recording and picture.
 
-Status: early version (0.4.x), built and tested against Prusa Connect Local **v0.1.0-beta.1** with a Prusa CORE One and a Buddy3D camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
+Status: 0.4.x, built and tested against Prusa Connect Local **v0.1.0-beta.3** with a Prusa CORE One and a Buddy3D camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
 
 > **Needs ffmpeg on the server.** Prusa Connect Local and its official Docker image do not include ffmpeg. Without it nothing is recorded; the "Timelapse" tab then says so. See [ffmpeg on the server](#ffmpeg-on-the-server).
 
@@ -30,7 +30,7 @@ Frames of the current layer are kept on disk in the module's data folder, not in
 
 ## Requirements
 
-- Prusa Connect Local v0.1.0-beta.1 or newer.
+- Prusa Connect Local v0.1.0-beta.3 or newer.
 - `ffmpeg` on the server, with libx264 (see [ffmpeg on the server](#ffmpeg-on-the-server)).
 - A camera with an RTSP stream or a URL that returns a single JPEG, on one of the ports 554, 8554, 322 (RTSP/RTSPS), 80, 8080 or 443 (HTTP/HTTPS). The extension refuses other ports, because it declares exactly these to Prusa Connect.
 - The target storage has to accept `.mp4` and `.json`. Out of the box the filesystem storage only accepts print files, models, firmware and images. Prusa Connect Local's `config.yaml` therefore needs its own list that includes the default list:
@@ -71,7 +71,7 @@ When the extension starts and before every print it runs `ffmpeg -version`. If t
 Once the extension is published on the Prusa Plugin Marketplace, install it under **Settings → Extensions**. Until then, or to try a change, build a release (see below) and install it:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.2 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.3 -from release/timelapse -approve
 ```
 
 Or add the release folder to `core.modules_local` in `config.yaml`:
@@ -106,7 +106,7 @@ Permissions: `observe` (read printer state and events), `write_storage` (store t
 | `performance` | `normal` | `low` for small computers such as a Raspberry Pi, see below. |
 | `gcode_park` / `park_window` | off / `20s` | Use the frame from a G-code park, see below. |
 | `mode` | `timelapse` | `timelapse`: the video. `photo`: only a photo of the finished print, no video. `both`: video and photo. See below. |
-| `end_window` | `0s` | Diagnosis: keep filming this long after a print ends (up to `10m`), one frame every 2 seconds under `diagnose/ende/`. |
+| `end_window` | `0s` | Diagnosis: keep filming this long after a print ends (up to `10m`), one frame every 2 seconds under `diagnose/ende/`. The camera then often films whoever takes the print out, and everyone who may read the storage sees the frames: switch it on only briefly. |
 | `ffmpeg` | `ffmpeg` | Path to ffmpeg. Not part of Prusa Connect Local, see [ffmpeg on the server](#ffmpeg-on-the-server). |
 
 ## Photo of the finished print

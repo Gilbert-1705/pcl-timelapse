@@ -13,10 +13,10 @@
 
 # The Prusa Connect Local release this is built and tested against.
 CORE_REPO   ?= https://github.com/prusa3d/prusa-connect.git
-CORE_COMMIT ?= v0.1.0-beta.1
+CORE_COMMIT ?= v0.1.0-beta.3
 # The commit that tag must point at. A tag can be moved; a checkout at any
 # other commit is refused. Empty skips the check (for a hand-made .core).
-CORE_SHA    ?= b194cb83b682822e95e839a3cecf4391f3929e87
+CORE_SHA    ?= 8093c2177599e245d4ff8aac558e201fd8fa5dde
 
 PNPM ?= pnpm
 CORE := .core

@@ -8,7 +8,7 @@ Eine Erweiterung für [Prusa Connect Local](https://github.com/prusa3d/prusa-con
 - Das Bild kommt aus dem Livebild der Kamera (RTSP) oder von einer Einzelbild-Adresse (HTTP). Pro Schicht wird das Bild gewählt, auf dem der Druckkopf am wenigsten im Weg ist.
 - Am Ende des Drucks entsteht ein H.264-MP4 im Speicher von Prusa Connect Local. Am Drucker gibt es einen Tab „Timelapse“ zum Ansehen, Herunterladen und Löschen. Aufnahme und Bild eines Druckers sehen nur Personen, die diesen Drucker sehen dürfen.
 
-Status: frühe Version (0.4.x), gebaut und getestet gegen Prusa Connect Local **v0.1.0-beta.1** mit einem Prusa CORE One und einer Buddy3D-Kamera. Der Tab ist englisch, deutsch, polnisch und tschechisch und folgt der in Prusa Connect gewählten Sprache. Der Name des Tabs und die Beschreibungen der Einstellungen sind englisch, weil Prusa Connect Local sie nur in einer Sprache kennt.
+Status: 0.4.x, gebaut und getestet gegen Prusa Connect Local **v0.1.0-beta.3** mit einem Prusa CORE One und einer Buddy3D-Kamera. Der Tab ist englisch, deutsch, polnisch und tschechisch und folgt der in Prusa Connect gewählten Sprache. Der Name des Tabs und die Beschreibungen der Einstellungen sind englisch, weil Prusa Connect Local sie nur in einer Sprache kennt.
 
 > **Braucht ffmpeg auf dem Server.** Prusa Connect Local und sein offizielles Docker-Image bringen kein ffmpeg mit. Ohne ffmpeg wird nichts aufgenommen, der Tab „Timelapse“ sagt das dann. Siehe [ffmpeg auf dem Server](#ffmpeg-auf-dem-server).
 
@@ -30,7 +30,7 @@ Einzelbilder liegen bis zum Ende einer Schicht im Datenordner des Moduls auf der
 
 ## Voraussetzungen
 
-- Prusa Connect Local v0.1.0-beta.1 oder neuer.
+- Prusa Connect Local v0.1.0-beta.3 oder neuer.
 - `ffmpeg` auf dem Server, mit libx264 (siehe [ffmpeg auf dem Server](#ffmpeg-auf-dem-server)).
 - Eine Kamera mit RTSP-Strom oder einer Adresse, die ein einzelnes JPEG liefert, auf einem der Ports 554, 8554, 322 (RTSP/RTSPS), 80, 8080 oder 443 (HTTP/HTTPS). Andere Ports lehnt die Erweiterung ab, weil sie genau diese gegenüber Prusa Connect angibt.
 - Der Zielspeicher muss `.mp4` und `.json` annehmen. Der Dateisystem-Speicher erlaubt ab Werk nur Druckdateien, Modelle, Firmware und Bilder. In der `config.yaml` von Prusa Connect Local braucht es deshalb eine eigene Liste, die die Standardliste enthält:
@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.2 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.3 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:
@@ -106,7 +106,7 @@ Berechtigungen: `observe` (Druckerzustand und Ereignisse lesen), `write_storage`
 | `performance` | `normal` | `low` für kleine Rechner wie einen Raspberry Pi, siehe unten. |
 | `gcode_park` / `park_window` | aus / `20s` | Das Bild aus einer G-Code-Parkposition nehmen, siehe unten. |
 | `mode` | `timelapse` | `timelapse`: das Video. `photo`: nur ein Foto des fertigen Drucks, kein Video. `both`: Video und Foto. Siehe unten. |
-| `end_window` | `0s` | Diagnose: so lange nach dem Druckende weiterfilmen (bis `10m`), ein Bild alle 2 Sekunden unter `diagnose/ende/`. |
+| `end_window` | `0s` | Diagnose: so lange nach dem Druckende weiterfilmen (bis `10m`), ein Bild alle 2 Sekunden unter `diagnose/ende/`. Die Kamera filmt dann oft, wer den Druck herausnimmt, und alle mit Leserecht auf den Speicher sehen die Bilder: nur kurz einschalten. |
 | `ffmpeg` | `ffmpeg` | Pfad zu ffmpeg. Gehört nicht zu Prusa Connect Local, siehe [ffmpeg auf dem Server](#ffmpeg-auf-dem-server). |
 
 ## Foto des fertigen Drucks
