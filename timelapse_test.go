@@ -375,13 +375,13 @@ func TestTheRequiredCoreRangeTakesTheCoreItIsBuiltFor(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	core, err := manifest.ParseRelease("0.1.0-beta.1")
+	core, err := manifest.ParseRelease("0.1.0-beta.3")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if !constraint.HoldsCore(core) {
-		t.Fatalf("%s refuses core 0.1.0-beta.1", constraint)
+		t.Fatalf("%s refuses core 0.1.0-beta.3", constraint)
 	}
 }
 

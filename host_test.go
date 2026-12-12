@@ -115,6 +115,10 @@ func (f *fakeFleet) JobHistory(context.Context, deviceapi.JobHistoryParams) (dev
 	return deviceapi.JobPage{}, errNotHere
 }
 
+func (f *fakeFleet) Send(context.Context, deviceapi.SendParams) (deviceapi.Sent, error) {
+	return deviceapi.Sent{}, errNotHere
+}
+
 type fakeFiles struct {
 	mu    sync.Mutex
 	files map[string][]byte
@@ -134,6 +138,10 @@ func (f *fakeFiles) List(context.Context, storageapi.ListParams) (storageapi.Lis
 
 func (f *fakeFiles) Fetch(context.Context, storageapi.FetchParams, io.Writer) (storageapi.Fetched, error) {
 	return storageapi.Fetched{}, storageapi.ErrNoFile
+}
+
+func (f *fakeFiles) Move(context.Context, storageapi.MoveParams) (storageapi.Written, error) {
+	return storageapi.Written{}, errNotHere
 }
 
 func (f *fakeFiles) Write(_ context.Context, p storageapi.WriteParams, body io.Reader) (storageapi.Written, error) {

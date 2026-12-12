@@ -38,8 +38,14 @@ func redact(line string, secrets []string) string {
 	return line
 }
 
+// minSecret is the shortest spelling of a password that is replaced where it
+// stands on its own. A shorter one would turn ordinary words of a message into
+// a guessing aid ("failed" with the password "a" becomes "fxxxxxiled"); the
+// address itself is redacted by userinfoAt whatever the password's length.
+const minSecret = 4
+
 // secretsOf answers every spelling of the address's password and userinfo
-// that may appear in a message, longest first.
+// that may appear in a message, at least minSecret long.
 func secretsOf(address string) []string {
 	parsed, err := url.Parse(address)
 	if err != nil || parsed.User == nil {
@@ -61,7 +67,7 @@ func secretsOf(address string) []string {
 
 	out := make([]string, 0, len(forms))
 	for _, form := range forms {
-		if form != "" && !slices.Contains(out, form) {
+		if len(form) >= minSecret && !slices.Contains(out, form) {
 			out = append(out, form)
 		}
 	}

@@ -44,7 +44,7 @@ func TestTheCameraPasswordNeverReachesTheLog(t *testing.T) {
 			password, url.QueryEscape(password), url.PathEscape(password),
 			strings.TrimPrefix(url.UserPassword("", password).String(), ":"),
 		} {
-			if len(spelling) >= 3 && strings.Contains(written, spelling) {
+			if len(spelling) >= minSecret && strings.Contains(written, spelling) {
 				t.Errorf("password %q: %q is in the log:\n%s", password, spelling, written)
 			}
 		}
@@ -55,6 +55,25 @@ func TestTheCameraPasswordNeverReachesTheLog(t *testing.T) {
 
 		if strings.Count(written, "\n") != len(lines) || !strings.Contains(written, "rtsp://xxxxx@192.0.2.50:8554/live") {
 			t.Errorf("password %q: the lines are not kept intact:\n%s", password, written)
+		}
+	}
+}
+
+// TestAShortPasswordDoesNotMangleTheLog: a password shorter than minSecret is
+// not replaced inside ordinary words (which would give it away), while the
+// address that carries it is still redacted.
+func TestAShortPasswordDoesNotMangleTheLog(t *testing.T) {
+	for _, password := range []string{"a", "ai", "fai"} {
+		address := (&url.URL{Scheme: "rtsp", User: url.UserPassword("viewer", password),
+			Host: "192.0.2.50", Path: "/live"}).String()
+
+		line := "Connection to " + address + " failed: " + password + "led"
+
+		got := redact(line, secretsOf(address))
+		want := "Connection to rtsp://xxxxx@192.0.2.50/live failed: " + password + "led"
+
+		if got != want {
+			t.Errorf("password %q:\n got %q\nwant %q", password, got, want)
 		}
 	}
 }

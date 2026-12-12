@@ -5,6 +5,25 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.3 - 2026-12-12
+
+First stable release: 0.2.2 and 0.4.2 were published on the marketplace's
+beta channel only, and Prusa Connect Local lists an extension only once it
+has a stable release.
+
+### Changed
+
+- Needs Prusa Connect Local 0.1.0-beta.3 or later; built and tested against
+  it (`CORE_COMMIT`, the marketplace builder's `core-ref`).
+- A camera password shorter than 4 characters is no longer replaced inside
+  ordinary words of ffmpeg's log, which turned "failed" into "fxxxxxiled" and
+  so gave the password away. The camera address in the log is still redacted
+  whatever the password's length.
+- `end_window` says that the camera then often films whoever takes the print
+  out, and that everyone who may read the storage sees the frames.
+- CI: `github/codeql-action` v4.39.5 for both CodeQL steps; Dependabot
+  updates them together.
+
 ## 0.4.2 - 2026-12-05
 
 ### Added

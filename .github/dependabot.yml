@@ -13,3 +13,9 @@ updates:
     # gives the community time to spot a compromised release
     cooldown:
       default-days: 7
+    # init and analyze of github/codeql-action must run the same version,
+    # or CodeQL fails; update them in one pull request.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
