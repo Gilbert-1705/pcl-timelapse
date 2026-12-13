@@ -8,7 +8,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: Run this script from inside a Git repository."
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 failed=0
 missing=0
@@ -61,7 +61,7 @@ fi
 
 if command -v semgrep >/dev/null 2>&1; then
   run_check "Semgrep static analysis" \
-    semgrep scan --config auto --error .
+    semgrep scan --config p/default --metrics=off --error .
 fi
 
 echo

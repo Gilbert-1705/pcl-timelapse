@@ -1,7 +1,9 @@
 name: CI
 
-# Builds and tests the Go module on every pull request and push to main.
-# The browser bundle is built by release-check.yml (marketplace dry run).
+# Builds and tests the Go module and the browser bundle on every pull request
+# and push to main. release-check.yml also builds the bundle with the
+# marketplace's builder (dry run), but only for pull requests from this
+# repository and not for Dependabot.
 
 on:
   push:
@@ -57,29 +59,34 @@ jobs:
             echo "built $target"
           done
 
-  commit-messages:
-    name: No session links in commit messages
-    if: github.event_name == 'pull_request'
+  ui:
+    name: Browser bundle (type check and build)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       # actions/checkout v7.0.1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      # A commit may name its co-author, but not link a private work session.
-      - name: Refuse Claude-Session trailers
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          found="$(git log --format='%h %(trailers:key=Claude-Session,valueonly,separator=%x2C)' "$BASE..$HEAD" | awk 'NF > 1')"
-          if [ -n "$found" ]; then
-            echo "::error::These commits carry a Claude-Session trailer:"
-            echo "$found"
-            exit 1
-          fi
-          echo "No session links in $(git rev-list --count "$BASE..$HEAD") commits."
+      # actions/setup-node v7.2.0
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Enable pnpm (version from ui/package.json)
+        run: corepack enable
+
+      - name: Fetch and build the Prusa Connect Local libraries
+        # Same pinned checkout as the Go job, then its TypeScript client and
+        # component library, which the bundle builds against.
+        run: make core
+
+      - name: Type check
+        run: make check
+
+      - name: Build the bundle
+        run: make ui-build

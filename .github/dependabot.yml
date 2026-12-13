@@ -13,9 +13,17 @@ updates:
     # gives the community time to spot a compromised release
     cooldown:
       default-days: 7
+      # my own security kit: releases are reviewed by me before they are
+      # tagged, so its pull requests come without the wait
+      exclude:
+        - "Gilbert-1705/security-kit*"
     # init and analyze of github/codeql-action must run the same version,
     # or CodeQL fails; update them in one pull request.
     groups:
       codeql-action:
         patterns:
           - "github/codeql-action*"
+      # both central workflows of the security kit in one pull request
+      security-kit:
+        patterns:
+          - "Gilbert-1705/security-kit*"
