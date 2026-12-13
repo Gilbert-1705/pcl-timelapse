@@ -56,13 +56,13 @@ jobs:
         continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install "semgrep==1.186.0"
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install "semgrep==1.188.0"
 
       - name: Semgrep – static analysis
         id: semgrep
         continue-on-error: true
         run: |
-          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config auto --error --quiet --json-output "$RUNNER_TEMP/security-reports/semgrep.json" .
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/default --metrics=off --error --quiet --json-output "$RUNNER_TEMP/security-reports/semgrep.json" .
 
       - name: Enforce security gate
         if: always()

@@ -61,7 +61,7 @@ fi
 
 if command -v semgrep >/dev/null 2>&1; then
   run_check "Semgrep static analysis" \
-    semgrep scan --config auto --error .
+    semgrep scan --config p/default --metrics=off --error .
 fi
 
 echo
