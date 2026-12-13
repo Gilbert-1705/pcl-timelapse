@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.3 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.4 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:

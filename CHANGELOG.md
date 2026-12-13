@@ -5,6 +5,14 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.4 - 2026-12-13
+
+First stable release on the marketplace. 0.4.3 was tagged on GitHub but the
+marketplace refused it: the new `end_window` description in `module.yaml`
+held ": " in an unquoted value, which the marketplace's YAML parser does not
+accept. The text is rephrased, and a test now refuses such values. Otherwise
+the same as 0.4.3.
+
 ## 0.4.3 - 2026-12-12
 
 First stable release: 0.2.2 and 0.4.2 were published on the marketplace's

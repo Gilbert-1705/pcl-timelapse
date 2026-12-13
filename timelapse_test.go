@@ -428,3 +428,26 @@ func TestASnapshotRedirectToAnotherHostIsNotFollowed(t *testing.T) {
 		t.Fatalf("want errRedirect, got %v", err)
 	}
 }
+
+// plainColon finds a plain (unquoted) value in module.yaml that holds ": ".
+// Lenient parsers read it as text, but the marketplace's YAML parser refuses
+// it ("Nested mappings are not allowed in compact mappings"), as it did for
+// the first upload of 0.4.3.
+var plainColon = regexp.MustCompile(`^\s*(- )?[\w.-]+: [^"'|>\s].*: `)
+
+func TestTheManifestHasNoColonInAPlainValue(t *testing.T) {
+	data, err := os.ReadFile("module.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for n, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
+		}
+
+		if plainColon.MatchString(line) {
+			t.Errorf("module.yaml line %d: a plain value holds \": \"; quote it or rephrase: %.80s", n+1, line)
+		}
+	}
+}
