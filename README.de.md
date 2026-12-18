@@ -8,7 +8,7 @@ Eine Erweiterung für [Prusa Connect Local](https://github.com/prusa3d/prusa-con
 - Das Bild kommt aus dem Livebild der Kamera (RTSP) oder von einer Einzelbild-Adresse (HTTP). Pro Schicht wird das Bild gewählt, auf dem der Druckkopf am wenigsten im Weg ist.
 - Am Ende des Drucks entsteht ein H.264-MP4 im Speicher von Prusa Connect Local. Am Drucker gibt es einen Tab „Timelapse“ zum Ansehen, Herunterladen und Löschen. Aufnahme und Bild eines Druckers sehen nur Personen, die diesen Drucker sehen dürfen.
 
-Status: 0.4.x, gebaut und getestet gegen Prusa Connect Local **v0.1.0-beta.3** mit einem Prusa CORE One und einer Buddy3D-Kamera. Der Tab ist englisch, deutsch, polnisch und tschechisch und folgt der in Prusa Connect gewählten Sprache. Der Name des Tabs und die Beschreibungen der Einstellungen sind englisch, weil Prusa Connect Local sie nur in einer Sprache kennt.
+Status: 0.4.x, gebaut und getestet gegen Prusa Connect Local **v0.1.0-beta.4** mit einem Prusa CORE One und einer Buddy3D-Kamera. Der Tab ist englisch, deutsch, polnisch und tschechisch und folgt der in Prusa Connect gewählten Sprache. Der Name des Tabs und die Beschreibungen der Einstellungen sind englisch, weil Prusa Connect Local sie nur in einer Sprache kennt.
 
 > **Braucht ffmpeg auf dem Server.** Prusa Connect Local und sein offizielles Docker-Image bringen kein ffmpeg mit. Ohne ffmpeg wird nichts aufgenommen, der Tab „Timelapse“ sagt das dann. Siehe [ffmpeg auf dem Server](#ffmpeg-auf-dem-server).
 
@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.4 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:

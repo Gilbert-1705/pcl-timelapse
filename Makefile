@@ -9,14 +9,14 @@
 #                  builder runs this; it works when .core is already there.
 #   make release   builds the extension into release/
 #
-# Needs: Go 1.26, Node 22, pnpm, git, sha256sum, ffmpeg (for the tests).
+# Needs: Go 1.27, Node 22, pnpm, git, sha256sum, ffmpeg (for the tests).
 
 # The Prusa Connect Local release this is built and tested against.
 CORE_REPO   ?= https://github.com/prusa3d/prusa-connect.git
-CORE_COMMIT ?= v0.1.0-beta.3
+CORE_COMMIT ?= v0.1.0-beta.4
 # The commit that tag must point at. A tag can be moved; a checkout at any
 # other commit is refused. Empty skips the check (for a hand-made .core).
-CORE_SHA    ?= 8093c2177599e245d4ff8aac558e201fd8fa5dde
+CORE_SHA    ?= 8e1f3838cb1da55cf56d523ea7f607f75b16210e
 
 PNPM ?= pnpm
 CORE := .core
