@@ -30,6 +30,15 @@ func TestDecodeErrorsAreRecognised(t *testing.T) {
 		"[h264 @ 0x561f44ad5bc0] left block unavailable for requested intra4x4 mode -1",
 		"[h264 @ 0x55cc04975e80] concealing 1520 DC, 1520 AC, 1520 MV errors in P frame",
 		"[hevc @ 0x5600] Could not find ref with POC 12 (reference picture missing)",
+		// CAVLC (H.264 baseline profile), as a camera on a weak link sent it.
+		"[h264 @ 0x7f80] Invalid level prefix",
+		"[h264 @ 0x7f80] corrupted macroblock 51 19 (total_coeff=-1)",
+		"[h264 @ 0x7f80] negative number of zero coeffs at 12 30",
+		"[h264 @ 0x7f80] mb_type 40 in P slice too large at 7 22",
+		"[h264 @ 0x7f80] P sub_mb_type 9 out of range at 30 11",
+		"[h264 @ 0x7f80] cbp too large (52) at 3 41",
+		"[h264 @ 0x7f80] mb_skip_run 4000 is invalid",
+		"[h264 @ 0x7f80] ref 37 overflow",
 	} {
 		if !decodeError.MatchString(line) {
 			t.Errorf("not recognised: %q", line)
@@ -40,6 +49,8 @@ func TestDecodeErrorsAreRecognised(t *testing.T) {
 		"[rtsp @ 0x5600] method SETUP failed: 461 Unsupported transport",
 		"rtsp://xxxxx@192.0.2.50/live: Connection refused",
 		"[mjpeg @ 0x5600] ff_frame_thread_encoder_init failed",
+		"[rtsp @ 0x5600] max delay reached. need to consume packet",
+		"[h264 @ 0x5600] Reinit context to 1920x1088, pix_fmt: yuvj420p",
 	} {
 		if decodeError.MatchString(line) {
 			t.Errorf("recognised wrongly: %q", line)
@@ -126,6 +137,14 @@ func TestDamagedFramesAreLeftOutOfALayer(t *testing.T) {
 	all := closing[2:8]
 	if got := s.dropDamaged(all); len(got) != len(all) {
 		t.Fatalf("an all-damaged layer lost frames: %d of %d", len(got), len(all))
+	}
+
+	// Both layers count towards the hint on the cause, a clean one does not.
+	clean := closing[9:]
+	s.dropDamaged(clean)
+
+	if s.damagedLayers != 2 {
+		t.Fatalf("counted %d damaged layers, want 2", s.damagedLayers)
 	}
 }
 

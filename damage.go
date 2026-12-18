@@ -19,12 +19,20 @@ const (
 	damageBefore = 1 * time.Second // a frame can leave ffmpeg shortly before its error is logged
 	damageAfter  = 4 * time.Second // the damage lasts until the next keyframe
 	damageKept   = 256             // errors remembered at most
+
+	// damageHintAfter is how many damaged layers of one print make the
+	// module say once where the damage most likely comes from.
+	damageHintAfter = 3
 )
 
 // decodeError matches ffmpeg's messages about a damaged H.264 or H.265 picture.
+// The second line covers CAVLC, the entropy coding of the H.264 baseline
+// profile that many cameras send: its errors use other words than CABAC's.
 var decodeError = regexp.MustCompile(`(?i)error while decoding|decode of .* failed|concealing \d+|` +
 	`block unavailable|reference picture missing|missing reference|non-existing pps|no frame!|` +
-	`out of range intra|corrupt|invalid nal|cabac|mmco`)
+	`out of range intra|corrupt|invalid nal|cabac|mmco|` +
+	`invalid level prefix|negative number of zero coeffs|mb_type \d+ in [IPB] slice too large|` +
+	`sub_mb_type \d+ out of range|cbp too large|mb_skip_run -?\d+ is invalid|ref \d+ overflow`)
 
 // damageLog keeps when ffmpeg reported damaged pictures.
 type damageLog struct {
@@ -87,7 +95,13 @@ func (s *session) dropDamaged(closing []buffered) []buffered {
 		}
 	}
 
-	if len(clean) == 0 || len(clean) == len(closing) {
+	if len(clean) == len(closing) {
+		return closing
+	}
+
+	s.noteDamagedLayer()
+
+	if len(clean) == 0 {
 		return closing
 	}
 
@@ -101,4 +115,21 @@ func (s *session) dropDamaged(closing []buffered) []buffered {
 		name, len(closing)-len(clean), len(closing), s.meta.Layers)
 
 	return clean
+}
+
+// noteDamagedLayer counts a layer with damaged frames and, once enough
+// layers of the print were hit, says once where that most likely comes from.
+// The stream reaches ffmpeg over TCP, so the network on the way to the
+// computer does not damage it; the camera or its own link does.
+func (s *session) noteDamagedLayer() {
+	s.damagedLayers++
+
+	if s.damagedLayers != damageHintAfter {
+		return
+	}
+
+	fmt.Fprintf(os.Stderr, "%s: hint: the camera stream keeps arriving damaged (%d layers so far). "+
+		"This usually comes from the camera's connection, often a weak Wi-Fi link, "+
+		"not from this computer. Frames around each error are left out.\n",
+		name, s.damagedLayers)
 }
