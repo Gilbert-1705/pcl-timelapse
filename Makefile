@@ -11,7 +11,7 @@
 #
 # Needs: Go 1.27, Node 22, pnpm, git, sha256sum, ffmpeg (for the tests).
 
-# The Prusa Connect Local release this is built and tested against.
+# The Prusa Connect Local release this is built against.
 CORE_REPO   ?= https://github.com/prusa3d/prusa-connect.git
 CORE_COMMIT ?= v0.1.0-beta.4
 # The commit that tag must point at. A tag can be moved; a checkout at any
