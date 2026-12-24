@@ -28,7 +28,7 @@ jobs:
       path: .
       bundle-command: make ui-build
       # Prusa Connect Local into .core/, as CORE_COMMIT in the Makefile.
-      core-ref: v0.1.0-beta.3
+      core-ref: v0.1.0-beta.4
     # Passed by name: `secrets: inherit` does not reach a workflow in another
     # organisation (prusa3d).
     secrets:

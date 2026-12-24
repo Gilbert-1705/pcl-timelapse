@@ -61,6 +61,8 @@ type session struct {
 	parkWindow time.Duration // how long after the start of a layer the park is looked for
 
 	photo bool // the mode keeps a photo: the still frames of each layer are kept for it (stack.go)
+
+	damagedLayers int // layers of this print with frames from a damaged stream (damage.go)
 }
 
 func openSession(dir string, m meta, settle time.Duration, maxPerLayer int) (*session, error) {

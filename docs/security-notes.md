@@ -115,7 +115,9 @@ The host lets in everyone who may open the extension. Both routes then ask
 the server (`access.check`, `access.go`) whether the signed-in person may
 `observe` the printer the recorder follows. Someone who may not gets no
 picture (204) and a status without anything of that printer: no name, no
-print, no folder. The check fails closed: no person, no answer from the
+print, no folder. Of ffmpeg that status says only whether it is missing, not
+its version or path; the version is also left out while no printer is known
+yet. The check fails closed: no person, no answer from the
 server or a refusal all count as "may not". `observe` is in `permissions`, so
 the module may ask about it without a `checks` entry; it asks about nothing
 else.

@@ -149,3 +149,42 @@ func TestBeforeAnyPrinterIsFoundThereIsNothingToHide(t *testing.T) {
 		t.Fatalf("the module asked about %+v without a printer", access.asked)
 	}
 }
+
+func TestTheFFmpegVersionIsOnlyForObservers(t *testing.T) {
+	const version = "ffmpeg version 7.0 Copyright (c) the FFmpeg developers"
+
+	access := &fakeAccess{observers: map[string]string{"user:alpha": "p-1"}}
+	r := recording(access)
+	r.status.FFmpeg = version
+
+	if status := routeStatus(t, serve(t, r, "user:alpha", "/status", "device=p-1")); status.FFmpeg != version {
+		t.Fatalf("an observer gets the version %q", status.FFmpeg)
+	}
+
+	if status := routeStatus(t, serve(t, r, "user:beta", "/status", "device=p-1")); status.FFmpeg != "" || status.FFmpegProblem != "" {
+		t.Fatalf("someone without observe sees %+v", status)
+	}
+
+	// Without a printer nobody can be checked, so nobody gets the version.
+	r.status = Status{Configured: true, Storage: "local", FFmpeg: version}
+	if status := routeStatus(t, serve(t, r, "user:alpha", "/status", "device=p-1")); status.FFmpeg != "" {
+		t.Fatalf("an unbound recorder tells the version %q", status.FFmpeg)
+	}
+}
+
+func TestAMissingFFmpegIsToldWithoutItsPath(t *testing.T) {
+	const problem = "ffmpeg is not available on this server: /srv/tools/ffmpeg did not run"
+
+	access := &fakeAccess{observers: map[string]string{"user:alpha": "p-1"}}
+	r := recording(access)
+	r.status.FFmpegProblem = problem
+
+	if status := routeStatus(t, serve(t, r, "user:alpha", "/status", "device=p-1")); status.FFmpegProblem != problem {
+		t.Fatalf("an observer reads %q", status.FFmpegProblem)
+	}
+
+	status := routeStatus(t, serve(t, r, "user:beta", "/status", "device=p-1"))
+	if status.FFmpegProblem != errFFmpegMissing.Error() {
+		t.Fatalf("someone without observe reads %q", status.FFmpegProblem)
+	}
+}

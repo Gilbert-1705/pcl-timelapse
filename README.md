@@ -8,7 +8,7 @@ An extension for [Prusa Connect Local](https://github.com/prusa3d/prusa-connect)
 - The frame comes from the camera's live stream (RTSP) or from a snapshot URL (HTTP). For every layer the extension keeps the frame in which the print head is least in the way.
 - When the print ends, an H.264 MP4 is stored in Prusa Connect Local's storage. The printer page gets a "Timelapse" tab to watch, download and delete the videos. Only people who may view that printer see its recording and picture.
 
-Status: 0.4.x, built and tested against Prusa Connect Local **v0.1.0-beta.3** with a Prusa CORE One and a Buddy3D camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
+Status: 0.4.x, built against Prusa Connect Local **v0.1.0-beta.4**. In use on v0.1.0-beta.3 with a Prusa CORE One and a Buddy3D camera; 0.4.5 was also tested on beta.3 and beta.4 with simulated printers and a simulated camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
 
 > **Needs ffmpeg on the server.** Prusa Connect Local and its official Docker image do not include ffmpeg. Without it nothing is recorded; the "Timelapse" tab then says so. See [ffmpeg on the server](#ffmpeg-on-the-server).
 
@@ -71,7 +71,7 @@ When the extension starts and before every print it runs `ffmpeg -version`. If t
 Once the extension is published on the Prusa Plugin Marketplace, install it under **Settings → Extensions**. Until then, or to try a change, build a release (see below) and install it:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.4 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from release/timelapse -approve
 ```
 
 Or add the release folder to `core.modules_local` in `config.yaml`:

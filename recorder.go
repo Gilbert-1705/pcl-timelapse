@@ -68,6 +68,7 @@ type Status struct {
 	LastError string `json:"last_error,omitempty"`
 	// FFmpeg is the first line of `ffmpeg -version`, FFmpegProblem says in
 	// plain words why ffmpeg cannot run. Nothing is recorded without it.
+	// Only people who may observe the printer get the version (routes.go).
 	FFmpeg        string `json:"ffmpeg,omitempty"`
 	FFmpegProblem string `json:"ffmpeg_problem,omitempty"`
 }

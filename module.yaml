@@ -8,14 +8,14 @@
 # Needs ffmpeg on the server (not part of Prusa Connect Local), see README.md.
 #
 # Install from a release folder (see README.md):
-#   prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.4 -from <release> -approve
+#   prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from <release> -approve
 
 name: timelapse
 title: Plug & Play Timelapse
 summary: Plug and play timelapses of every print, one frame per layer picked from the camera stream, with no G-code changes. Works with RTSP or snapshot cameras and needs ffmpeg on the server.
 codeowner: Gilbert-1705
 kind: sink
-version: 0.4.4
+version: 0.4.5
 license: MIT
 contract_major: 1
 openapi: openapi.json
@@ -26,7 +26,7 @@ platforms:
   - darwin_amd64
 
 require:
-  # Built and tested against Prusa Connect Local 0.1.0-beta.3.
+  # Built against Prusa Connect Local 0.1.0-beta.4, tested on 0.1.0-beta.3 and 0.1.0-beta.4.
   core: ">=0.1.0-beta.3"
   core-device.get: "*"
   core-device.list: "*"
