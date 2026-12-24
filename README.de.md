@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.6 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:
@@ -94,12 +94,12 @@ Berechtigungen: `observe` (Druckerzustand und Ereignisse lesen), `write_storage`
 | `camera_username`, `camera_password` | leer | Zugangsdaten der Kamera, falls nötig. Beide werden im Log ausgeblendet. Nimm ein Konto, das den Strom nur ansehen darf: Andere Erweiterungen auf demselben Server können sie lesen, während ein Druck aufgenommen wird (siehe Sicherheitshinweise). |
 | `printer` | leer | Name oder ID des Druckers, den die Kamera filmt. Leer nimmt den einzigen Drucker oder den ersten, der druckt. |
 | `storage` / `folder` | `local` / `zeitraffer` | Wohin die Zeitraffer geschrieben werden. |
-| `capture_fps` | 2 | Bilder pro Sekunde aus dem Strom, aus denen pro Schicht gewählt wird. |
+| `capture_fps` | 2 | Bilder pro Sekunde aus dem Strom, aus denen pro Schicht gewählt wird, 0,1 bis 10. |
 | `video_fps` | 30 | Bilder pro Sekunde im Video. 300 Schichten ergeben 10 Sekunden. |
 | `hold_last_s` | 1.5 | Wie lange das letzte Bild am Ende stehen bleibt. |
 | `layer_settle` | 12s | Wie lange eine neue Z-Höhe halten muss. Muss über dem Telemetrie-Abstand des Druckers liegen. |
 | `min_layers` | 10 | Drucke mit weniger Schichten bekommen kein Video. |
-| `max_frames_per_layer` | 240 | Obergrenze an Kandidaten pro Schicht. Lange Schichten werden ausgedünnt. |
+| `max_frames_per_layer` | 240 | Obergrenze an Kandidaten pro Schicht. Lange Schichten werden ausgedünnt. 8 bis 2000. |
 | `keep_frames` | aus | Die gewählten Einzelbilder zusätzlich unter `bilder/` ablegen. |
 | `timezone` | Europe/Berlin | Zeitzone für Datum und Uhrzeit im Ordnernamen. |
 | `diagnose_layers` / `diagnose_every` | 0 / 20 | Diagnose der Bildwahl, siehe unten. |

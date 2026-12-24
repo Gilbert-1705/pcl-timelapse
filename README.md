@@ -71,7 +71,7 @@ When the extension starts and before every print it runs `ffmpeg -version`. If t
 Once the extension is published on the Prusa Plugin Marketplace, install it under **Settings → Extensions**. Until then, or to try a change, build a release (see below) and install it:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.6 -from release/timelapse -approve
 ```
 
 Or add the release folder to `core.modules_local` in `config.yaml`:
@@ -94,12 +94,12 @@ Permissions: `observe` (read printer state and events), `write_storage` (store t
 | `camera_username`, `camera_password` | empty | Camera credentials, if needed. Both are hidden in the log. Use an account that can only view the stream: other extensions on the same server can read them while a print is recorded (see security notes). |
 | `printer` | empty | Name or ID of the printer the camera films. Empty takes the only printer, or the first one that starts printing. |
 | `storage` / `folder` | `local` / `zeitraffer` | Where the timelapses are written. |
-| `capture_fps` | 2 | Frames per second taken from the stream to choose from per layer. |
+| `capture_fps` | 2 | Frames per second taken from the stream to choose from per layer, 0.1 to 10. |
 | `video_fps` | 30 | Frames per second in the video. 300 layers make 10 seconds. |
 | `hold_last_s` | 1.5 | How long the last frame stays at the end. |
 | `layer_settle` | 12s | How long a new Z height has to hold. Must be longer than the printer's telemetry interval. |
 | `min_layers` | 10 | Prints with fewer layers get no video. |
-| `max_frames_per_layer` | 240 | Upper limit of candidates per layer. Long layers are thinned out. |
+| `max_frames_per_layer` | 240 | Upper limit of candidates per layer. Long layers are thinned out. 8 to 2000. |
 | `keep_frames` | off | Also store the chosen frames under `bilder/`. |
 | `timezone` | Europe/Berlin | Time zone for date and time in the folder name. |
 | `diagnose_layers` / `diagnose_every` | 0 / 20 | Diagnosis of the frame choice, see below. |

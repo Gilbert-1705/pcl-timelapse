@@ -79,18 +79,35 @@ func (s Settings) captureFPS() float64 {
 
 var errSettings = errors.New("the timelapse settings are not usable")
 
+// The range of capture_fps. The lower end keeps the time between two frames a
+// usable duration: 1/capture_fps of a tiny value overflows it, and a ticker
+// with a negative interval panics.
+const (
+	minCaptureFPS = 0.1
+	maxCaptureFPS = 10
+)
+
+// The range of max_frames_per_layer. Without the upper end a long layer is
+// never thinned out and its frames can fill the data directory.
+const (
+	minFramesPerLayer = 8
+	maxFramesPerLayer = 2000
+)
+
 // check validates the settings and fills in what is derived from them.
 func (s *Settings) check() error {
-	if s.CaptureFPS <= 0 || s.CaptureFPS > 10 {
-		return fmt.Errorf("%w: capture_fps is %v and has to be above 0 and at most 10", errSettings, s.CaptureFPS)
+	// Written as "not inside", so that NaN is refused too.
+	if !(s.CaptureFPS >= minCaptureFPS && s.CaptureFPS <= maxCaptureFPS) {
+		return fmt.Errorf("%w: capture_fps is %v and has to be %v to %v", errSettings, s.CaptureFPS, minCaptureFPS, maxCaptureFPS)
 	}
 
 	if s.VideoFPS < 1 || s.VideoFPS > 120 {
 		return fmt.Errorf("%w: video_fps is %d and has to be 1 to 120", errSettings, s.VideoFPS)
 	}
 
-	if s.MaxPerLayer < 8 {
-		return fmt.Errorf("%w: max_frames_per_layer is %d and has to be at least 8", errSettings, s.MaxPerLayer)
+	if s.MaxPerLayer < minFramesPerLayer || s.MaxPerLayer > maxFramesPerLayer {
+		return fmt.Errorf("%w: max_frames_per_layer is %d and has to be %d to %d",
+			errSettings, s.MaxPerLayer, minFramesPerLayer, maxFramesPerLayer)
 	}
 
 	if s.HoldLastS < 0 || s.HoldLastS > 30 {
