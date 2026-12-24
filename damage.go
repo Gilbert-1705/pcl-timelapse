@@ -129,7 +129,7 @@ func (s *session) noteDamagedLayer() {
 	}
 
 	fmt.Fprintf(os.Stderr, "%s: hint: the camera stream keeps arriving damaged (%d layers so far). "+
-		"This usually comes from the camera's connection, often a weak Wi-Fi link, "+
+		"This usually comes from the camera itself or its connection (for example weak Wi-Fi), "+
 		"not from this computer. Frames around each error are left out.\n",
 		name, s.damagedLayers)
 }

@@ -15,8 +15,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Once three layers of a print had damaged frames, the log says once where
-  that most likely comes from: the camera's connection, often a weak Wi-Fi
-  link, not the computer running the extension (#14).
+  that most likely comes from: the camera itself or its connection (for
+  example weak Wi-Fi), not the computer running the extension (#14).
 
 ### Changed
 - Built against Prusa Connect Local v0.1.0-beta.4 with Go 1.27.5 (the SDK
