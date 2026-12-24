@@ -5,7 +5,7 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## 0.4.5 - 2026-12-18
+## 0.4.5 - 2026-12-24
 
 ### Fixed
 - Damaged frames from cameras that send H.264 in the baseline profile are
@@ -21,6 +21,12 @@ follow [Semantic Versioning](https://semver.org/).
 ### Changed
 - Built against Prusa Connect Local v0.1.0-beta.4 with Go 1.27.5 (the SDK
   of beta.4 needs it). The requirement stays v0.1.0-beta.3 or newer.
+
+### Security
+- `/status` no longer tells the server's ffmpeg version, or the path in the
+  notice about a missing ffmpeg, to people who may not see the printer. They
+  still learn whether ffmpeg is missing. While no printer is known yet, the
+  version is left out for everyone.
 
 ## 0.4.4 - 2026-12-13
 

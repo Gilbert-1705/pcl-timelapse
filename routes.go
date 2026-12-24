@@ -19,12 +19,21 @@ func (r *recorder) routes() http.Handler {
 		status := r.status
 		r.mu.Unlock()
 
-		if status.DeviceID != "" && !mayObserve(req.Context(), r.access, routesapi.PrincipalOf(req), status.DeviceID) {
+		if status.DeviceID == "" {
+			// No printer yet, so there is nobody to check observe for. The
+			// reason ffmpeg is missing helps with the setup, its version
+			// does not.
+			status.FFmpeg = ""
+		} else if !mayObserve(req.Context(), r.access, routesapi.PrincipalOf(req), status.DeviceID) {
 			// Someone who may not see the printer learns nothing about it,
-			// not even its name. ffmpeg's state is about the server.
-			status = Status{Configured: status.Configured, Storage: status.Storage,
-				FFmpeg: status.FFmpeg, FFmpegProblem: status.FFmpegProblem}
-			writeStatus(w, status)
+			// not even its name. Of ffmpeg they learn only whether it is
+			// missing, not its version or its path on the server.
+			reduced := Status{Configured: status.Configured, Storage: status.Storage}
+			if status.FFmpegProblem != "" {
+				reduced.FFmpegProblem = errFFmpegMissing.Error()
+			}
+
+			writeStatus(w, reduced)
 
 			return
 		}

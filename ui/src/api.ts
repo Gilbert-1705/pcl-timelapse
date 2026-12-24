@@ -22,7 +22,7 @@ export interface RecorderStatus {
   after_end?: boolean;
   last_video?: string;
   last_error?: string;
-  /** First line of `ffmpeg -version`. */
+  /** First line of `ffmpeg -version`, only for people who may observe the printer. */
   ffmpeg?: string;
   /** Why ffmpeg does not run. Without ffmpeg nothing is recorded. */
   ffmpeg_problem?: string;
