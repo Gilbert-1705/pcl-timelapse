@@ -5,7 +5,7 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## 0.4.7 - unreleased
+## 0.4.7 - 2026-12-28
 
 ### Fixed
 - If no printer matches the setting `printer` (renamed, removed or a typo),
