@@ -176,6 +176,21 @@ func (r *recorder) fail(format string, args ...any) {
 	r.setStatus(func(s *Status) { s.LastError = time.Now().Format("02.01. 15:04") + " " + message })
 }
 
+// failFor reports what went wrong with one print. The message may hold the
+// print's name, so the tab shows it only while the print's own printer is the
+// one followed: then the tab asks whether the person may observe it. Otherwise,
+// for example for a print that ended while the server was down, it goes to the
+// log only.
+func (r *recorder) failFor(m meta, format string, args ...any) {
+	if id, _ := r.boundDevice(); id != "" && id == m.DeviceID {
+		r.fail(format, args...)
+
+		return
+	}
+
+	fmt.Fprintf(os.Stderr, "%s: %s\n", name, fmt.Sprintf(format, args...))
+}
+
 // --- the event stream -------------------------------------------------------
 
 // followJobs reads the starts and ends of prints. Both are state events, so
@@ -938,7 +953,7 @@ func stillPrinting(ctx context.Context, conn *wirerpc.Conn, m meta) bool {
 // background, so the next print starts recording at once.
 func (r *recorder) finish(ctx context.Context, s *session, outcome string) {
 	if _, err := s.closeLayer(time.Time{}); err != nil {
-		r.fail("the last layer could not be kept: %v", err)
+		r.failFor(s.meta, "the last layer could not be kept: %v", err)
 	}
 
 	r.setStatus(func(st *Status) { st.Rendering++ })
@@ -950,14 +965,19 @@ func (r *recorder) finish(ctx context.Context, s *session, outcome string) {
 
 		folder, err := r.store(ctx, s, outcome)
 		if err != nil {
-			r.fail("the timelapse of %q was not stored: %v", s.meta.DisplayName, err)
+			r.failFor(s.meta, "the timelapse of %q was not stored: %v", s.meta.DisplayName, err)
 
 			return
 		}
 
 		if folder != "" {
 			fmt.Fprintf(os.Stderr, "%s: stored %s/%s\n", name, r.settings.Storage, folder)
-			r.setStatus(func(st *Status) { st.LastVideo = folder })
+			// The folder holds the print's name, see failFor.
+			r.setStatus(func(st *Status) {
+				if st.DeviceID != "" && st.DeviceID == s.meta.DeviceID {
+					st.LastVideo = folder
+				}
+			})
 		}
 
 		_ = os.RemoveAll(s.dir)
@@ -1065,7 +1085,7 @@ func (r *recorder) store(ctx context.Context, s *session, outcome string) (strin
 		if err := storeDiagnosis(ctx, files, r.settings.Storage, folder, s.dir); err != nil {
 			// What the mode asked for is stored; a diagnosis that did not
 			// make it is not worth failing the run over.
-			r.fail("the diagnosis of %q was not stored: %v", s.meta.DisplayName, err)
+			r.failFor(s.meta, "the diagnosis of %q was not stored: %v", s.meta.DisplayName, err)
 		}
 	}
 

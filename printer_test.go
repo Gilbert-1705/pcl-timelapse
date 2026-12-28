@@ -154,3 +154,35 @@ func TestWithoutAPrinterTheStatusTellsNothingOfAPrint(t *testing.T) {
 		t.Fatalf("status: %s", body)
 	}
 }
+
+// A print that ended while the server was down is finished after the start.
+// Its name reaches the tab only if its own printer is the one followed.
+func TestAFailedLeftoverNamesThePrintOnlyToItsPrinter(t *testing.T) {
+	for _, c := range []struct {
+		followed string
+		told     bool
+	}{{"", false}, {"P2", false}, {"P1", true}} {
+		fleet := &namedFleet{printers: []deviceapi.Device{{ID: "P1", Name: "Core One"}, {ID: "P2", Name: "MK4"}}}
+		rec, _ := startPrint(t, fleet, "", "P1")
+
+		s := rec.active
+		if s == nil {
+			t.Fatal("nothing is recorded")
+		}
+
+		rec.active = nil
+		rec.setStatus(func(st *Status) { *st = Status{Configured: true, Storage: "local", DeviceID: c.followed} })
+
+		// No frame was kept, so there is nothing to store.
+		rec.finish(t.Context(), s, "finished")
+
+		for end := time.Now().Add(10 * time.Second); statusOf(rec).Rendering > 0 && time.Now().Before(end); {
+			time.Sleep(20 * time.Millisecond)
+		}
+
+		// The fake server calls every print Würfel.bgcode.
+		if got := statusOf(rec); strings.Contains(got.LastError, "Würfel") != c.told {
+			t.Errorf("following %q: the tab says %q", c.followed, got.LastError)
+		}
+	}
+}

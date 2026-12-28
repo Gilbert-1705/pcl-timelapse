@@ -27,7 +27,9 @@ follow [Semantic Versioning](https://semver.org/).
 - A recording that was carried on after a restart, on a server with several
   printers and an empty `printer` setting, showed the name of the print to
   everyone who may open the extension. Now only people who may observe that
-  printer see it.
+  printer see it. The same goes for an error message about a print that ended
+  while the server was down; for a printer that is not followed it is in the
+  log only.
 
 ### Upgrading
 - Only if you changed `capture_fps` or `max_frames_per_layer`: a value outside
