@@ -80,7 +80,7 @@ options:
   - key: printer
     type: string
     default: ""
-    summary: Name or ID of the printer the camera films. Empty takes the only printer, or the first one that starts a print.
+    summary: Name or ID of the printer the camera films. An exact ID comes first; if two printers have the name, nothing is recorded. Empty takes the only printer, or the first one that starts a print.
   - key: storage
     type: string
     default: local

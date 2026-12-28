@@ -95,6 +95,9 @@ type recorder struct {
 	lastCheck time.Time
 	idleSince time.Time
 	tail      *tail
+	// unclear: the printer setting is filled in, but which printer it means
+	// cannot be told. Nothing is recorded then, see bind.
+	unclear bool
 
 	mu      sync.Mutex
 	status  Status
@@ -343,36 +346,78 @@ func (r *recorder) loop(ctx context.Context) {
 	}
 }
 
+// matchPrinters answers the printers the setting means. An exact ID always
+// comes first and alone: a name is free text that whoever may rename a printer
+// can set to another printer's ID. Only without such an ID do names count, and
+// two printers of the same name are both answered. An empty setting means every
+// printer.
+func matchPrinters(printers []deviceapi.Device, want string) []deviceapi.Device {
+	var all, named []deviceapi.Device
+
+	for _, d := range printers {
+		if want != "" && d.ID == want {
+			if d.Retired {
+				return nil
+			}
+
+			return []deviceapi.Device{d}
+		}
+
+		if d.Retired {
+			continue
+		}
+
+		all = append(all, d)
+
+		if strings.EqualFold(strings.TrimSpace(d.Name), want) {
+			named = append(named, d)
+		}
+	}
+
+	if want == "" {
+		return all
+	}
+
+	return named
+}
+
 // bind decides which printer the camera watches: the one the printer setting
-// names, or the only printer the server has.
+// means, or the only printer the server has. If two printers have the name in
+// the setting, none is taken: recording the wrong one would show the camera's
+// pictures to the people who may observe that other printer.
 func (r *recorder) bind(ctx context.Context) {
+	want := strings.TrimSpace(r.settings.Printer)
+
 	page, err := deviceapi.NewClient(r.conn).List(ctx, deviceapi.ListParams{Limit: 200})
 	if err != nil {
+		r.unclear = want != ""
 		r.fail("the printers could not be read: %v", err)
 
 		return
 	}
 
-	want := strings.TrimSpace(r.settings.Printer)
-
-	var found []deviceapi.Device
-
-	for _, d := range page.Items {
-		if d.Retired {
-			continue
-		}
-
-		if want == "" || d.ID == want || strings.EqualFold(d.Name, want) {
-			found = append(found, d)
-		}
-	}
+	found := matchPrinters(page.Items, want)
+	wasUnclear := r.unclear
+	r.unclear = want != "" && len(found) > 1
 
 	switch {
 	case len(found) == 1:
 		r.setStatus(func(s *Status) {
+			if wasUnclear {
+				s.LastError = ""
+			}
+
 			s.DeviceID, s.DeviceName = found[0].ID, found[0].Name
 			s.Folder = printerFolder(r.settings, found[0].Name, found[0].ID)
 		})
+	case r.unclear:
+		// The tab shows this to everyone who may open the extension, so the
+		// IDs go to the log only.
+		r.fail("%d printers have the name in the setting printer; nothing is recorded until it holds the ID of one of them", len(found))
+
+		for _, d := range found {
+			fmt.Fprintf(os.Stderr, "%s: a printer with that name has the ID %s\n", name, d.ID)
+		}
 	case want != "":
 		r.fail("no printer is called %q; the first printer that starts a print is taken", want)
 	case len(found) > 1:
@@ -405,6 +450,17 @@ func (r *recorder) onJob(ctx context.Context, job jobEvent) {
 	}
 
 	id, deviceName := r.boundDevice()
+
+	if id == "" && strings.TrimSpace(r.settings.Printer) != "" {
+		// Printers may have been added or renamed since the last look.
+		r.bind(ctx)
+
+		if r.unclear {
+			return
+		}
+
+		id, deviceName = r.boundDevice()
+	}
 
 	switch {
 	case id == "":
@@ -542,6 +598,16 @@ func (r *recorder) begin(ctx context.Context, s *session) {
 	z, known := currentZ(ctx, r.conn, s.meta.DeviceID)
 	s.tracker.reset(time.Now(), z, known)
 	r.active = s
+
+	// Carried on after a restart without a printer that was told beforehand:
+	// it is the one the recording belongs to.
+	if id, _ := r.boundDevice(); id == "" && !r.unclear {
+		r.setStatus(func(st *Status) {
+			st.DeviceID, st.DeviceName = s.meta.DeviceID, s.meta.DeviceName
+			st.Folder = printerFolder(r.settings, s.meta.DeviceName, s.meta.DeviceID)
+		})
+	}
+
 	r.idleSince, r.lastCheck = time.Time{}, time.Now()
 
 	// Without ffmpeg there is nothing to decode the stream or build the video
