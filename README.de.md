@@ -8,7 +8,7 @@ Eine Erweiterung für [Prusa Connect Local](https://github.com/prusa3d/prusa-con
 - Das Bild kommt aus dem Livebild der Kamera (RTSP) oder von einer Einzelbild-Adresse (HTTP). Pro Schicht wird das Bild gewählt, auf dem der Druckkopf am wenigsten im Weg ist.
 - Am Ende des Drucks entsteht ein H.264-MP4 im Speicher von Prusa Connect Local. Am Drucker gibt es einen Tab „Timelapse“ zum Ansehen, Herunterladen und Löschen. Aufnahme und Bild eines Druckers sehen nur Personen, die diesen Drucker sehen dürfen.
 
-Status: 0.4.x, gebaut gegen Prusa Connect Local **v0.1.0-beta.4**. Im Einsatz auf v0.1.0-beta.3 mit einem Prusa CORE One und einer Buddy3D-Kamera; 0.4.5 wurde außerdem auf beta.3 und beta.4 mit simulierten Druckern und einer simulierten Kamera getestet. Der Tab ist englisch, deutsch, polnisch und tschechisch und folgt der in Prusa Connect gewählten Sprache. Der Name des Tabs und die Beschreibungen der Einstellungen sind englisch, weil Prusa Connect Local sie nur in einer Sprache kennt.
+Status: 0.4.x, gebaut gegen Prusa Connect Local **v0.1.0-beta.4**. Im Einsatz auf v0.1.0-beta.3 mit einem Prusa CORE One und einer Buddy3D-Kamera; 0.4.6 wurde außerdem auf beta.3 und beta.4 mit simulierten Druckern und einer simulierten Kamera getestet. Der Tab ist englisch, deutsch, polnisch und tschechisch und folgt der in Prusa Connect gewählten Sprache. Der Name des Tabs und die Beschreibungen der Einstellungen sind englisch, weil Prusa Connect Local sie nur in einer Sprache kennt.
 
 > **Braucht ffmpeg auf dem Server.** Prusa Connect Local und sein offizielles Docker-Image bringen kein ffmpeg mit. Ohne ffmpeg wird nichts aufgenommen, der Tab „Timelapse“ sagt das dann. Siehe [ffmpeg auf dem Server](#ffmpeg-auf-dem-server).
 
@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.6 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:
@@ -90,16 +90,16 @@ Berechtigungen: `observe` (Druckerzustand und Ereignisse lesen), `write_storage`
 
 | Option | Standard | Bedeutung |
 |---|---|---|
-| `camera_url` | leer | `rtsp://…` für den Videostrom, `http://…` für ein Einzelbild. Ports 554, 8554, 322, 80, 8080 oder 443. Leer nimmt nichts auf. Beispiel: `rtsp://192.0.2.50/live` |
+| `camera_url` | leer | `rtsp://…` für den Videostrom, `http://…` für ein Einzelbild. Ports 554, 8554, 322, 80, 8080 oder 443. Leer nimmt nichts auf. Beispiel: `rtsp://192.0.2.50/live`. Zugangsdaten gehören in die zwei Felder darunter, nicht in die Adresse: Die Adresse kann jeder lesen, der die Einstellungen der Erweiterung öffnen darf. |
 | `camera_username`, `camera_password` | leer | Zugangsdaten der Kamera, falls nötig. Beide werden im Log ausgeblendet. Nimm ein Konto, das den Strom nur ansehen darf: Andere Erweiterungen auf demselben Server können sie lesen, während ein Druck aufgenommen wird (siehe Sicherheitshinweise). |
-| `printer` | leer | Name oder ID des Druckers, den die Kamera filmt. Leer nimmt den einzigen Drucker oder den ersten, der druckt. |
+| `printer` | leer | Name oder ID des Druckers, den die Kamera filmt. Eine genaue ID geht vor einem Namen. Heißen zwei Drucker so, wird nichts aufgenommen und der Tab sagt es; dann die ID eintragen (das Log nennt sie). Leer nimmt den einzigen Drucker oder den ersten, der druckt. |
 | `storage` / `folder` | `local` / `zeitraffer` | Wohin die Zeitraffer geschrieben werden. |
-| `capture_fps` | 2 | Bilder pro Sekunde aus dem Strom, aus denen pro Schicht gewählt wird. |
+| `capture_fps` | 2 | Bilder pro Sekunde aus dem Strom, aus denen pro Schicht gewählt wird, 0,1 bis 10. |
 | `video_fps` | 30 | Bilder pro Sekunde im Video. 300 Schichten ergeben 10 Sekunden. |
 | `hold_last_s` | 1.5 | Wie lange das letzte Bild am Ende stehen bleibt. |
 | `layer_settle` | 12s | Wie lange eine neue Z-Höhe halten muss. Muss über dem Telemetrie-Abstand des Druckers liegen. |
 | `min_layers` | 10 | Drucke mit weniger Schichten bekommen kein Video. |
-| `max_frames_per_layer` | 240 | Obergrenze an Kandidaten pro Schicht. Lange Schichten werden ausgedünnt. |
+| `max_frames_per_layer` | 240 | Obergrenze an Kandidaten pro Schicht. Lange Schichten werden ausgedünnt. 8 bis 2000. |
 | `keep_frames` | aus | Die gewählten Einzelbilder zusätzlich unter `bilder/` ablegen. |
 | `timezone` | Europe/Berlin | Zeitzone für Datum und Uhrzeit im Ordnernamen. |
 | `diagnose_layers` / `diagnose_every` | 0 / 20 | Diagnose der Bildwahl, siehe unten. |

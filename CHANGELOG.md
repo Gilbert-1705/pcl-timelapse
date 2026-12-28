@@ -5,6 +5,39 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.6 - 2026-12-28
+
+### Fixed
+- A tiny `capture_fps` (for example `1e-10`) passed the check and, with a
+  snapshot camera (`http://` or `https://`), made the extension crash when a
+  print started. `capture_fps` now has to be 0.1 to 10.
+- `max_frames_per_layer` had no upper limit, so with a very high value long
+  layers were never thinned out and could take a lot of disk space. It now has
+  to be 8 to 2000.
+- An exact ID in the setting `printer` now comes before a name. Another printer
+  named like that ID made the extension follow whichever printer started first.
+- If two printers have the name in the setting `printer`, nothing is recorded
+  and the tab says why, instead of following whichever printer started first.
+  Once the names differ, the next print is recorded without a restart.
+
+### Security
+- The log no longer holds credentials that are part of `camera_url` itself
+  (`?user=…&password=…`), nor the username of a snapshot camera. An error of a
+  snapshot camera names only its host and the cause.
+- A recording that was carried on after a restart, on a server with several
+  printers and an empty `printer` setting, showed the name of the print to
+  everyone who may open the extension. Now only people who may observe that
+  printer see it. The same goes for an error message about a print that ended
+  while the server was down; for a printer that is not followed it is in the
+  log only.
+
+### Upgrading
+- Only if you changed `capture_fps` or `max_frames_per_layer`: a value outside
+  the new range is refused with a message naming the range, and nothing is
+  recorded until it is corrected. The defaults (2 and 240) are not affected.
+- If two of your printers have the same name and `printer` holds that name,
+  enter the ID of the right one. The log lists both.
+
 ## 0.4.5 - 2026-12-24
 
 ### Fixed

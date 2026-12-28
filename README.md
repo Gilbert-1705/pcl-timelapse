@@ -8,7 +8,7 @@ An extension for [Prusa Connect Local](https://github.com/prusa3d/prusa-connect)
 - The frame comes from the camera's live stream (RTSP) or from a snapshot URL (HTTP). For every layer the extension keeps the frame in which the print head is least in the way.
 - When the print ends, an H.264 MP4 is stored in Prusa Connect Local's storage. The printer page gets a "Timelapse" tab to watch, download and delete the videos. Only people who may view that printer see its recording and picture.
 
-Status: 0.4.x, built against Prusa Connect Local **v0.1.0-beta.4**. In use on v0.1.0-beta.3 with a Prusa CORE One and a Buddy3D camera; 0.4.5 was also tested on beta.3 and beta.4 with simulated printers and a simulated camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
+Status: 0.4.x, built against Prusa Connect Local **v0.1.0-beta.4**. In use on v0.1.0-beta.3 with a Prusa CORE One and a Buddy3D camera; 0.4.6 was also tested on beta.3 and beta.4 with simulated printers and a simulated camera. The tab is English, German, Polish and Czech and follows the language chosen in Prusa Connect. The tab's name and the setting descriptions are English, because Prusa Connect Local knows them in one language only.
 
 > **Needs ffmpeg on the server.** Prusa Connect Local and its official Docker image do not include ffmpeg. Without it nothing is recorded; the "Timelapse" tab then says so. See [ffmpeg on the server](#ffmpeg-on-the-server).
 
@@ -71,7 +71,7 @@ When the extension starts and before every print it runs `ffmpeg -version`. If t
 Once the extension is published on the Prusa Plugin Marketplace, install it under **Settings → Extensions**. Until then, or to try a change, build a release (see below) and install it:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.5 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.6 -from release/timelapse -approve
 ```
 
 Or add the release folder to `core.modules_local` in `config.yaml`:
@@ -90,16 +90,16 @@ Permissions: `observe` (read printer state and events), `write_storage` (store t
 
 | Option | Default | Meaning |
 |---|---|---|
-| `camera_url` | empty | `rtsp://…` for the stream, `http://…` for a snapshot. Ports 554, 8554, 322, 80, 8080 or 443. Empty records nothing. Example: `rtsp://192.0.2.50/live` |
-| `camera_username`, `camera_password` | empty | Camera credentials, if needed. Both are hidden in the log. Use an account that can only view the stream: other extensions on the same server can read them while a print is recorded (see security notes). |
-| `printer` | empty | Name or ID of the printer the camera films. Empty takes the only printer, or the first one that starts printing. |
+| `camera_url` | empty | `rtsp://…` for the stream, `http://…` for a snapshot. Ports 554, 8554, 322, 80, 8080 or 443. Empty records nothing. Example: `rtsp://192.0.2.50/live`. Put credentials into the two fields below, not into the address: everyone who may open the extension's settings can read it. |
+| `camera_username`, `camera_password` | empty | Camera credentials, if needed. Both are hidden in the log, also when they are part of `camera_url`; the exception is a secret in the path without a name such as `password=` (see security notes). Use an account that can only view the stream: other extensions on the same server can read them while a print is recorded (see security notes). |
+| `printer` | empty | Name or ID of the printer the camera films. An exact ID comes before a name. If two printers have the name, nothing is recorded and the tab says so; enter the ID then (the log lists them). Empty takes the only printer, or the first one that starts printing. |
 | `storage` / `folder` | `local` / `zeitraffer` | Where the timelapses are written. |
-| `capture_fps` | 2 | Frames per second taken from the stream to choose from per layer. |
+| `capture_fps` | 2 | Frames per second taken from the stream to choose from per layer, 0.1 to 10. |
 | `video_fps` | 30 | Frames per second in the video. 300 layers make 10 seconds. |
 | `hold_last_s` | 1.5 | How long the last frame stays at the end. |
 | `layer_settle` | 12s | How long a new Z height has to hold. Must be longer than the printer's telemetry interval. |
 | `min_layers` | 10 | Prints with fewer layers get no video. |
-| `max_frames_per_layer` | 240 | Upper limit of candidates per layer. Long layers are thinned out. |
+| `max_frames_per_layer` | 240 | Upper limit of candidates per layer. Long layers are thinned out. 8 to 2000. |
 | `keep_frames` | off | Also store the chosen frames under `bilder/`. |
 | `timezone` | Europe/Berlin | Time zone for date and time in the folder name. |
 | `diagnose_layers` / `diagnose_every` | 0 / 20 | Diagnosis of the frame choice, see below. |

@@ -95,6 +95,9 @@ type recorder struct {
 	lastCheck time.Time
 	idleSince time.Time
 	tail      *tail
+	// unclear: the printer setting is filled in, but which printer it means
+	// cannot be told. Nothing is recorded then, see bind.
+	unclear bool
 
 	mu      sync.Mutex
 	status  Status
@@ -171,6 +174,21 @@ func (r *recorder) fail(format string, args ...any) {
 	message := fmt.Sprintf(format, args...)
 	fmt.Fprintf(os.Stderr, "%s: %s\n", name, message)
 	r.setStatus(func(s *Status) { s.LastError = time.Now().Format("02.01. 15:04") + " " + message })
+}
+
+// failFor reports what went wrong with one print. The message may hold the
+// print's name, so the tab shows it only while the print's own printer is the
+// one followed: then the tab asks whether the person may observe it. Otherwise,
+// for example for a print that ended while the server was down, it goes to the
+// log only.
+func (r *recorder) failFor(m meta, format string, args ...any) {
+	if id, _ := r.boundDevice(); id != "" && id == m.DeviceID {
+		r.fail(format, args...)
+
+		return
+	}
+
+	fmt.Fprintf(os.Stderr, "%s: %s\n", name, fmt.Sprintf(format, args...))
 }
 
 // --- the event stream -------------------------------------------------------
@@ -343,36 +361,78 @@ func (r *recorder) loop(ctx context.Context) {
 	}
 }
 
+// matchPrinters answers the printers the setting means. An exact ID always
+// comes first and alone: a name is free text that whoever may rename a printer
+// can set to another printer's ID. Only without such an ID do names count, and
+// two printers of the same name are both answered. An empty setting means every
+// printer.
+func matchPrinters(printers []deviceapi.Device, want string) []deviceapi.Device {
+	var all, named []deviceapi.Device
+
+	for _, d := range printers {
+		if want != "" && d.ID == want {
+			if d.Retired {
+				return nil
+			}
+
+			return []deviceapi.Device{d}
+		}
+
+		if d.Retired {
+			continue
+		}
+
+		all = append(all, d)
+
+		if strings.EqualFold(strings.TrimSpace(d.Name), want) {
+			named = append(named, d)
+		}
+	}
+
+	if want == "" {
+		return all
+	}
+
+	return named
+}
+
 // bind decides which printer the camera watches: the one the printer setting
-// names, or the only printer the server has.
+// means, or the only printer the server has. If two printers have the name in
+// the setting, none is taken: recording the wrong one would show the camera's
+// pictures to the people who may observe that other printer.
 func (r *recorder) bind(ctx context.Context) {
+	want := strings.TrimSpace(r.settings.Printer)
+
 	page, err := deviceapi.NewClient(r.conn).List(ctx, deviceapi.ListParams{Limit: 200})
 	if err != nil {
+		r.unclear = want != ""
 		r.fail("the printers could not be read: %v", err)
 
 		return
 	}
 
-	want := strings.TrimSpace(r.settings.Printer)
-
-	var found []deviceapi.Device
-
-	for _, d := range page.Items {
-		if d.Retired {
-			continue
-		}
-
-		if want == "" || d.ID == want || strings.EqualFold(d.Name, want) {
-			found = append(found, d)
-		}
-	}
+	found := matchPrinters(page.Items, want)
+	wasUnclear := r.unclear
+	r.unclear = want != "" && len(found) > 1
 
 	switch {
 	case len(found) == 1:
 		r.setStatus(func(s *Status) {
+			if wasUnclear {
+				s.LastError = ""
+			}
+
 			s.DeviceID, s.DeviceName = found[0].ID, found[0].Name
 			s.Folder = printerFolder(r.settings, found[0].Name, found[0].ID)
 		})
+	case r.unclear:
+		// The tab shows this to everyone who may open the extension, so the
+		// IDs go to the log only.
+		r.fail("%d printers have the name in the setting printer; nothing is recorded until it holds the ID of one of them", len(found))
+
+		for _, d := range found {
+			fmt.Fprintf(os.Stderr, "%s: a printer with that name has the ID %s\n", name, d.ID)
+		}
 	case want != "":
 		r.fail("no printer is called %q; the first printer that starts a print is taken", want)
 	case len(found) > 1:
@@ -405,6 +465,17 @@ func (r *recorder) onJob(ctx context.Context, job jobEvent) {
 	}
 
 	id, deviceName := r.boundDevice()
+
+	if id == "" && strings.TrimSpace(r.settings.Printer) != "" {
+		// Printers may have been added or renamed since the last look.
+		r.bind(ctx)
+
+		if r.unclear {
+			return
+		}
+
+		id, deviceName = r.boundDevice()
+	}
 
 	switch {
 	case id == "":
@@ -542,6 +613,16 @@ func (r *recorder) begin(ctx context.Context, s *session) {
 	z, known := currentZ(ctx, r.conn, s.meta.DeviceID)
 	s.tracker.reset(time.Now(), z, known)
 	r.active = s
+
+	// Carried on after a restart without a printer that was told beforehand:
+	// it is the one the recording belongs to.
+	if id, _ := r.boundDevice(); id == "" && !r.unclear {
+		r.setStatus(func(st *Status) {
+			st.DeviceID, st.DeviceName = s.meta.DeviceID, s.meta.DeviceName
+			st.Folder = printerFolder(r.settings, s.meta.DeviceName, s.meta.DeviceID)
+		})
+	}
+
 	r.idleSince, r.lastCheck = time.Time{}, time.Now()
 
 	// Without ffmpeg there is nothing to decode the stream or build the video
@@ -872,7 +953,7 @@ func stillPrinting(ctx context.Context, conn *wirerpc.Conn, m meta) bool {
 // background, so the next print starts recording at once.
 func (r *recorder) finish(ctx context.Context, s *session, outcome string) {
 	if _, err := s.closeLayer(time.Time{}); err != nil {
-		r.fail("the last layer could not be kept: %v", err)
+		r.failFor(s.meta, "the last layer could not be kept: %v", err)
 	}
 
 	r.setStatus(func(st *Status) { st.Rendering++ })
@@ -884,14 +965,19 @@ func (r *recorder) finish(ctx context.Context, s *session, outcome string) {
 
 		folder, err := r.store(ctx, s, outcome)
 		if err != nil {
-			r.fail("the timelapse of %q was not stored: %v", s.meta.DisplayName, err)
+			r.failFor(s.meta, "the timelapse of %q was not stored: %v", s.meta.DisplayName, err)
 
 			return
 		}
 
 		if folder != "" {
 			fmt.Fprintf(os.Stderr, "%s: stored %s/%s\n", name, r.settings.Storage, folder)
-			r.setStatus(func(st *Status) { st.LastVideo = folder })
+			// The folder holds the print's name, see failFor.
+			r.setStatus(func(st *Status) {
+				if st.DeviceID != "" && st.DeviceID == s.meta.DeviceID {
+					st.LastVideo = folder
+				}
+			})
 		}
 
 		_ = os.RemoveAll(s.dir)
@@ -999,7 +1085,7 @@ func (r *recorder) store(ctx context.Context, s *session, outcome string) (strin
 		if err := storeDiagnosis(ctx, files, r.settings.Storage, folder, s.dir); err != nil {
 			// What the mode asked for is stored; a diagnosis that did not
 			// make it is not worth failing the run over.
-			r.fail("the diagnosis of %q was not stored: %v", s.meta.DisplayName, err)
+			r.failFor(s.meta, "the diagnosis of %q was not stored: %v", s.meta.DisplayName, err)
 		}
 	}
 

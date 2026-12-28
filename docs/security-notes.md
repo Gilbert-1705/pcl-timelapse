@@ -76,6 +76,15 @@ Why this is not a command injection path:
   split across two writes is held back until it is complete. A table test
   covers passwords with spaces, `!`, `#`, `%`, `@`, `:`, `/` and umlauts, and
   a second test runs ffmpeg itself against an unreachable address.
+  Everything after a `?` is hidden as well, and in the path the value after a
+  name such as `password=` or `user=`. An error of a snapshot camera names only
+  scheme, host and port of `camera_url` and the cause; the target of a refused
+  redirect is not named. Limit: a secret in the path without such a name (for
+  example `/3f9c…/live`) looks like any other path and stays in ffmpeg's lines.
+- **The right printer:** in the setting `printer` an exact ID comes before a
+  name, because a name can be changed to anything by whoever may rename a
+  printer. If two printers have the name, neither is recorded: the pictures of
+  the wrong one would be shown to people who may not observe the right one.
 - **Camera pictures are bounded:** before a frame or the preview is
   decoded, its JPEG header is read and anything over 4096 × 4096 pixels is
   dropped (`limits.go`), so a camera cannot claim dimensions that take more
@@ -83,6 +92,10 @@ Why this is not a command injection path:
 - **Folder names:** a print's job id names its folder in the data folder
   only if it is a plain id (letters, digits, `-`, `_`, at most 64
   characters); otherwise the print is not recorded.
+
+Known limit: Prusa Connect Local shows `camera_url` to everyone who may read
+the extension's settings. Only `camera_password` is kept back, so credentials
+belong into `camera_username` and `camera_password`, not into the address.
 
 Known limit: ffmpeg accepts RTSP credentials only inside the address, so the
 camera password is part of ffmpeg's command line while the stream is open.

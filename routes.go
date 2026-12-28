@@ -22,8 +22,9 @@ func (r *recorder) routes() http.Handler {
 		if status.DeviceID == "" {
 			// No printer yet, so there is nobody to check observe for. The
 			// reason ffmpeg is missing helps with the setup, its version
-			// does not.
-			status.FFmpeg = ""
+			// does not. For the same reason nothing of a print is told.
+			status = Status{Configured: status.Configured, Storage: status.Storage,
+				LastError: status.LastError, FFmpegProblem: status.FFmpegProblem}
 		} else if !mayObserve(req.Context(), r.access, routesapi.PrincipalOf(req), status.DeviceID) {
 			// Someone who may not see the printer learns nothing about it,
 			// not even its name. Of ffmpeg they learn only whether it is

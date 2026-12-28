@@ -37,7 +37,7 @@ type frameSource interface {
 func sourceFor(settings Settings) (frameSource, error) {
 	address, err := url.Parse(settings.CameraURL)
 	if err != nil {
-		return nil, fmt.Errorf("camera_url is not an address: %w", err)
+		return nil, errors.New("camera_url is not an address")
 	}
 
 	interval := time.Duration(float64(time.Second) / settings.captureFPS())
@@ -48,7 +48,7 @@ func sourceFor(settings Settings) (frameSource, error) {
 	case "http", "https":
 		return snapshotSource{url: settings.CameraURL, every: interval}, nil
 	default:
-		return nil, fmt.Errorf("camera_url %q: only rtsp://, rtsps://, http:// and https:// are read", address.Redacted())
+		return nil, errors.New("camera_url: only rtsp://, rtsps://, http:// and https:// are read")
 	}
 }
 
@@ -251,15 +251,17 @@ func (s snapshotSource) run(ctx context.Context, out chan<- frame) error {
 	}
 }
 
+// fetchJPEG reads one picture. Its errors go to the log, so they name the
+// camera's host at most (cameraError).
 func fetchJPEG(ctx context.Context, client *http.Client, address string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return nil, err
+		return nil, cameraError(err, address)
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, cameraError(err, address)
 	}
 	defer resp.Body.Close()
 
