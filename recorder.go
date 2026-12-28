@@ -396,14 +396,40 @@ func matchPrinters(printers []deviceapi.Device, want string) []deviceapi.Device 
 	return named
 }
 
+// allPrinters reads every printer of the server, page by page.
+func allPrinters(ctx context.Context, conn *wirerpc.Conn) ([]deviceapi.Device, error) {
+	var all []deviceapi.Device
+
+	client, seen := deviceapi.NewClient(conn), map[string]bool{}
+
+	for offset := 0; ; offset += deviceapi.MaxPageLimit {
+		page, err := client.List(ctx, deviceapi.ListParams{Limit: deviceapi.MaxPageLimit, Offset: offset})
+		if err != nil {
+			return nil, err
+		}
+
+		for _, d := range page.Items {
+			// A printer added meanwhile can move another to the next page.
+			if !seen[d.ID] {
+				seen[d.ID] = true
+				all = append(all, d)
+			}
+		}
+
+		if len(page.Items) == 0 || offset+len(page.Items) >= page.Total {
+			return all, nil
+		}
+	}
+}
+
 // bind decides which printer the camera watches: the one the printer setting
-// means, or the only printer the server has. If two printers have the name in
-// the setting, none is taken: recording the wrong one would show the camera's
+// means, or the only printer the server has. If the setting means no printer
+// or several, none is taken: recording the wrong one would show the camera's
 // pictures to the people who may observe that other printer.
 func (r *recorder) bind(ctx context.Context) {
 	want := strings.TrimSpace(r.settings.Printer)
 
-	page, err := deviceapi.NewClient(r.conn).List(ctx, deviceapi.ListParams{Limit: 200})
+	printers, err := allPrinters(ctx, r.conn)
 	if err != nil {
 		r.unclear = want != ""
 		r.fail("the printers could not be read: %v", err)
@@ -411,9 +437,9 @@ func (r *recorder) bind(ctx context.Context) {
 		return
 	}
 
-	found := matchPrinters(page.Items, want)
+	found := matchPrinters(printers, want)
 	wasUnclear := r.unclear
-	r.unclear = want != "" && len(found) > 1
+	r.unclear = want != "" && len(found) != 1
 
 	switch {
 	case len(found) == 1:
@@ -425,7 +451,7 @@ func (r *recorder) bind(ctx context.Context) {
 			s.DeviceID, s.DeviceName = found[0].ID, found[0].Name
 			s.Folder = printerFolder(r.settings, found[0].Name, found[0].ID)
 		})
-	case r.unclear:
+	case want != "" && len(found) > 1:
 		// The tab shows this to everyone who may open the extension, so the
 		// IDs go to the log only.
 		r.fail("%d printers have the name in the setting printer; nothing is recorded until it holds the ID of one of them", len(found))
@@ -434,11 +460,17 @@ func (r *recorder) bind(ctx context.Context) {
 			fmt.Fprintf(os.Stderr, "%s: a printer with that name has the ID %s\n", name, d.ID)
 		}
 	case want != "":
-		r.fail("no printer is called %q; the first printer that starts a print is taken", want)
+		r.fail("no printer has the ID or the name in the setting printer; nothing is recorded until one does")
 	case len(found) > 1:
 		fmt.Fprintf(os.Stderr, "%s: %d printers and no printer setting: the first one that starts a print is taken\n",
 			name, len(found))
 	}
+}
+
+// isSetTo reports whether the printer setting holds exactly this ID. That is
+// certain even while the printers cannot be read.
+func (r *recorder) isSetTo(deviceID string) bool {
+	return deviceID != "" && strings.TrimSpace(r.settings.Printer) == deviceID
 }
 
 func (r *recorder) boundDevice() (string, string) {
@@ -616,7 +648,7 @@ func (r *recorder) begin(ctx context.Context, s *session) {
 
 	// Carried on after a restart without a printer that was told beforehand:
 	// it is the one the recording belongs to.
-	if id, _ := r.boundDevice(); id == "" && !r.unclear {
+	if id, _ := r.boundDevice(); id == "" && (!r.unclear || r.isSetTo(s.meta.DeviceID)) {
 		r.setStatus(func(st *Status) {
 			st.DeviceID, st.DeviceName = s.meta.DeviceID, s.meta.DeviceName
 			st.Folder = printerFolder(r.settings, s.meta.DeviceName, s.meta.DeviceID)
@@ -882,7 +914,10 @@ func (r *recorder) setPreview(p []byte) {
 }
 
 // recover picks up recordings a restart interrupted. One whose print is still
-// running carries on; the others wait for their end on the resumed stream.
+// running carries on if it belongs to the printer the camera watches now. A
+// changed printer setting restarts the extension too, and the rights are asked
+// for the printer followed, so a print of another one must not go on under it.
+// The others wait for their end on the resumed stream, at most recoveryGrace.
 func (r *recorder) recover(ctx context.Context) {
 	dirs, _ := filepath.Glob(filepath.Join(r.dataDir, "sessions", "*"))
 
@@ -905,7 +940,15 @@ func (r *recorder) recover(ctx context.Context) {
 		s.setDiagnosis(r.settings.DiagnoseLayers, r.settings.DiagnoseEvery)
 		s.setPark(r.settings.GcodePark, r.settings.parkWindow)
 
-		if r.active == nil && stillPrinting(ctx, r.conn, m) {
+		followed, _ := r.boundDevice()
+		ours := followed == m.DeviceID || followed == "" && !r.unclear || r.isSetTo(m.DeviceID)
+
+		if !ours {
+			fmt.Fprintf(os.Stderr, "%s: not carrying on with %q: its printer %s is not the one in the setting printer\n",
+				name, m.DisplayName, m.DeviceID)
+		}
+
+		if r.active == nil && ours && stillPrinting(ctx, r.conn, m) {
 			fmt.Fprintf(os.Stderr, "%s: carrying on with %q after a restart\n", name, m.DisplayName)
 			r.begin(ctx, s)
 

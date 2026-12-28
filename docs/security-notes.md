@@ -83,8 +83,11 @@ Why this is not a command injection path:
   example `/3f9c…/live`) looks like any other path and stays in ffmpeg's lines.
 - **The right printer:** in the setting `printer` an exact ID comes before a
   name, because a name can be changed to anything by whoever may rename a
-  printer. If two printers have the name, neither is recorded: the pictures of
-  the wrong one would be shown to people who may not observe the right one.
+  printer. If no printer or more than one matches, none is recorded: the
+  pictures of the wrong one would be shown to people who may not observe the
+  right one. For the same reason a recording is carried on after a restart only
+  if it belongs to the printer the setting means now. Otherwise it is finished
+  and stored under its own printer.
 - **Camera pictures are bounded:** before a frame or the preview is
   decoded, its JPEG header is read and anything over 4096 × 4096 pixels is
   dropped (`limits.go`), so a camera cannot claim dimensions that take more

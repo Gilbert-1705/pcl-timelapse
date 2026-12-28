@@ -71,7 +71,7 @@ Beim Start der Erweiterung und vor jedem Druck ruft sie `ffmpeg -version` auf. K
 Sobald die Erweiterung im Prusa Plugin Marketplace veröffentlicht ist, unter **Einstellungen → Erweiterungen** installieren. Bis dahin, oder um eine Änderung zu testen, ein Release bauen (siehe unten) und installieren:
 
 ```sh
-prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.6 -from release/timelapse -approve
+prusa-connect module add github.com/gilbert-1705/pcl-timelapse@0.4.7 -from release/timelapse -approve
 ```
 
 Alternativ das Release-Verzeichnis in `core.modules_local` der `config.yaml` eintragen:
@@ -92,7 +92,7 @@ Berechtigungen: `observe` (Druckerzustand und Ereignisse lesen), `write_storage`
 |---|---|---|
 | `camera_url` | leer | `rtsp://…` für den Videostrom, `http://…` für ein Einzelbild. Ports 554, 8554, 322, 80, 8080 oder 443. Leer nimmt nichts auf. Beispiel: `rtsp://192.0.2.50/live`. Zugangsdaten gehören in die zwei Felder darunter, nicht in die Adresse: Die Adresse kann jeder lesen, der die Einstellungen der Erweiterung öffnen darf. |
 | `camera_username`, `camera_password` | leer | Zugangsdaten der Kamera, falls nötig. Beide werden im Log ausgeblendet. Nimm ein Konto, das den Strom nur ansehen darf: Andere Erweiterungen auf demselben Server können sie lesen, während ein Druck aufgenommen wird (siehe Sicherheitshinweise). |
-| `printer` | leer | Name oder ID des Druckers, den die Kamera filmt. Eine genaue ID geht vor einem Namen. Heißen zwei Drucker so, wird nichts aufgenommen und der Tab sagt es; dann die ID eintragen (das Log nennt sie). Leer nimmt den einzigen Drucker oder den ersten, der druckt. |
+| `printer` | leer | Name oder ID des Druckers, den die Kamera filmt. Eine genaue ID geht vor einem Namen. Passt kein Drucker oder mehr als einer, wird nichts aufgenommen und der Tab sagt es. Die ID ist die sicherere Wahl, denn sie bleibt beim Umbenennen gleich. Heißen zwei Drucker gleich, nennt das Log ihre IDs. Wer die Einstellung während eines Drucks ändert, beendet dessen Aufnahme. Leer nimmt den einzigen Drucker oder den ersten, der druckt. |
 | `storage` / `folder` | `local` / `zeitraffer` | Wohin die Zeitraffer geschrieben werden. |
 | `capture_fps` | 2 | Bilder pro Sekunde aus dem Strom, aus denen pro Schicht gewählt wird, 0,1 bis 10. |
 | `video_fps` | 30 | Bilder pro Sekunde im Video. 300 Schichten ergeben 10 Sekunden. |

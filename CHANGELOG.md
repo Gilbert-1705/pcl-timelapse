@@ -5,6 +5,27 @@ first. `version:` in `module.yaml` is the newest heading below. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## 0.4.7 - unreleased
+
+### Fixed
+- If no printer matches the setting `printer` (renamed, removed or a typo),
+  nothing is recorded and the tab says why. Before, whichever printer started a
+  print first was recorded, until the next restart. Once a printer matches, the
+  next print is recorded without a restart.
+- On a server with more than 200 printers, all of them are looked at for the
+  setting `printer`, not only the first 200.
+
+### Security
+- Changing the setting `printer` during a recording let the recording go on
+  under the new printer. People who may observe only the new one then saw the
+  name and the picture of the other printer's print. The recording now ends
+  there and is stored under its own printer.
+
+### Upgrading
+- Check the setting `printer` if you filled it in: with a value that matches no
+  printer, nothing is recorded any more. Entering the ID is the safer choice,
+  it stays the same when a printer is renamed.
+
 ## 0.4.6 - 2026-12-28
 
 ### Fixed
