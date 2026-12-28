@@ -90,7 +90,7 @@ Berechtigungen: `observe` (Druckerzustand und Ereignisse lesen), `write_storage`
 
 | Option | Standard | Bedeutung |
 |---|---|---|
-| `camera_url` | leer | `rtsp://…` für den Videostrom, `http://…` für ein Einzelbild. Ports 554, 8554, 322, 80, 8080 oder 443. Leer nimmt nichts auf. Beispiel: `rtsp://192.0.2.50/live` |
+| `camera_url` | leer | `rtsp://…` für den Videostrom, `http://…` für ein Einzelbild. Ports 554, 8554, 322, 80, 8080 oder 443. Leer nimmt nichts auf. Beispiel: `rtsp://192.0.2.50/live`. Zugangsdaten gehören in die zwei Felder darunter, nicht in die Adresse: Die Adresse kann jeder lesen, der die Einstellungen der Erweiterung öffnen darf. |
 | `camera_username`, `camera_password` | leer | Zugangsdaten der Kamera, falls nötig. Beide werden im Log ausgeblendet. Nimm ein Konto, das den Strom nur ansehen darf: Andere Erweiterungen auf demselben Server können sie lesen, während ein Druck aufgenommen wird (siehe Sicherheitshinweise). |
 | `printer` | leer | Name oder ID des Druckers, den die Kamera filmt. Eine genaue ID geht vor einem Namen. Heißen zwei Drucker so, wird nichts aufgenommen und der Tab sagt es; dann die ID eintragen (das Log nennt sie). Leer nimmt den einzigen Drucker oder den ersten, der druckt. |
 | `storage` / `folder` | `local` / `zeitraffer` | Wohin die Zeitraffer geschrieben werden. |

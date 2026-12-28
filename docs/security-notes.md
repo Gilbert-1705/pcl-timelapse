@@ -93,6 +93,10 @@ Why this is not a command injection path:
   only if it is a plain id (letters, digits, `-`, `_`, at most 64
   characters); otherwise the print is not recorded.
 
+Known limit: Prusa Connect Local shows `camera_url` to everyone who may read
+the extension's settings. Only `camera_password` is kept back, so credentials
+belong into `camera_username` and `camera_password`, not into the address.
+
 Known limit: ffmpeg accepts RTSP credentials only inside the address, so the
 camera password is part of ffmpeg's command line while the stream is open.
 Prusa Connect Local starts every extension as a child process of the same
